@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mil Hojas · Duelo en el valle</title><style>body{margin:0;background:#102832;overflow:hidden}</style><body><script>// Shared input mapping for sandboxed Visor games. Keep physical inputs intact.
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="version" content="8b91e56a87"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mil Hojas · Duel in the Valley</title><style>body{margin:0;background:#102832;overflow:hidden}</style><body><script>// Shared input mapping for sandboxed Visor games. Keep physical inputs intact.
 const visorConfig=(()=>{
  let values=Object.create(null),native=false
  function define(scope,key,{initial,min,max}){
@@ -165,6 +165,34 @@ const visorInput=(()=>{
 
 ;
 ;(()=>{
+;
+const translationPairs=[["E L   R E I N O   D E   L A S","T H E   R E A L M   O F"],["Lúa contra el mago Carmesí","Lúa vs. the Crimson Mage"],["Abre una ruta entre las torres y rompe el corazón rival.","Break through the towers and destroy the enemy heart."],["Tres rutas    ·    Un jugador contra la máquina    ·    ≈ 15 min","Three lanes    ·    Single player vs. AI    ·    ≈ 15 min"],["Jugar    ↵","Play    ↵"],["Aprendiz","Beginner"],["Cómo jugar","How to play"],["Recibes menos daño y el rival reacciona más despacio.","Take less damage and face a slower opponent."],["WASD o clic para moverte    ·    Apunta con el ratón","WASD or click to move    ·    Aim with the mouse"],["El taller de Lúa","Lúa’s workshop"],["Partida detenida","Game paused"],["3 niveles por reliquia","3 levels per relic"],["Maestría al nivel 3","Mastery at level 3"],["Tercera compra · desbloquea el efecto dorado. Máximo cuatro.","Third purchase unlocks the gold effect. Four purchases max."],["Se activa en nivel 5","Unlocks at level 5"],["Guía del valle","Valley guide"],["01   Abre una ruta","01   Push a lane"],["Tus tropas te dan visión de la ruta. Síguelas.","Follow your troops to see down the lane."],["Derriba las tres torres de esa ruta en orden.","Destroy all three towers in that lane in order."],["Después, destruye el corazón rojo.","Then destroy the red heart."],["Las torres disparan primero a tus tropas.","Towers target your troops first."],["Si su círculo está rojo, sal de su alcance.","If the circle turns red, move out of range."],["C canaliza 4 s para volver y curarte en la base.","Press C and stand still for 4s to return and heal."],["Lucha cerca de las oleadas para ganar oro y XP.","Fight near waves to earn gold and XP."],["I abre la tienda. Sube habilidades con 1, 2, 3 o 4.","I opens the shop. Upgrade skills with 1–4."],["Caza espíritus para ganar fuerza durante 46 s.","Hunt spirits for a 46s damage boost."],["Mover y atacar","Movement and attacks"],["WASD o clic para moverte. Clic en un rival para","Move with WASD or click. Click an enemy"],["seguirlo. Atacas solo al entrar en alcance.","to follow and auto-attack when in range."],["Apunta al lanzar. Sal del sello rojo de Carmesí.","Aim as you cast. Avoid the mage’s red seal."],["Q lanza hojas. E salta e inflige daño al aterrizar.","Q fires leaves. E leaps and hits on landing."],["F cura y protege. X crea una tormenta a nivel 5.","F heals and shields. X casts a storm at level 5."],["También puedes pulsar los iconos y apuntar.","You can also click a skill icon and aim."],["Clic en el mapa para ir. Derecho para mirar.","Click the map to move. Right-click to look."],["Espacio vuelve a Lúa. Rueda para acercar.","Space centers on Lúa. Scroll to zoom."],["El Guardián al sur del centro potencia tus tropas.","The Guardian south of center boosts your troops."],["P  Pausa     /     R  Piloto     /     I  Tienda     /     Tab  Marcador     /     H  Ayuda     /     Esc  Volver","P  Pause     /     R  Autoplay     /     I  Shop     /     Tab  Score     /     H  Help     /     Esc  Back"],["02   Sobrevive","02   Stay alive"],["03   Crece","03   Level up"],["Poderes","Skills"],["Explora","Explore"],["El valle","The valley"],["Activo al sur del centro","Active south of center"],["Vuelve en","Returns in"],["Siguiente en","Next in"],["Aliados / rivales visibles   ·   Pulsa una ruta para reagruparte tras tu oleada.","Allies / visible enemies   ·   Click a lane to regroup behind your wave."],["Derriba las tres torres de una misma ruta para poder romper el corazón enemigo.","Destroy all three towers in one lane to expose the enemy heart."],["El valle vuelve a florecer.","The valley blooms again."],["Carmesí ha capturado el santuario.","The Crimson Mage has taken the sanctuary."],["Volver a jugar","Play again"],["¿Abandonar la partida?","Leave the game?"],["Se perderá el progreso de esta partida.","You’ll lose your progress in this match."],["Salir del juego","Exit game"],["Victoria","Victory"],["Derrota","Defeat"],["Inicio","Main menu"],["Continuar","Resume"],["Cerrar · H","Close · H"],["Volver","Back"],["Sonido off","Sound off"],["Sonido ✓","Sound on"],["Salir","Exit"],["Pausar la partida","Pause game"],["Continuar la partida","Resume game"],["Ⅱ En pausa","Ⅱ Paused"],["Pausa","Pause"],["Espacio","Space"],["Piloto automático","Autoplay"],["Automático activo","Autoplay on"],["Sol naciente","Rising Sun"],["Corteza","Bark"],["Tinta azul","Blue Ink"],["Brisa","Breeze"],["Flor de sal","Salt Blossom"],["Reloj lunar","Moon Clock"],["+18 de ataque","+18 attack"],["+150 de vida","+150 health"],["+22% de magia","+22% magic"],["+12% de cadencia y +10 de velocidad","+12% attack speed and +10 speed"],["+5% de robo de vida contra criaturas y héroes","+5% life steal vs. creatures and heroes"],["−6% de recarga","−6% cooldown"],["4.º ataque con doble daño","Every 4th hit deals double damage"],["Escudo al bajar del 30% de vida","Shield below 30% health"],["Q recarga 2 s antes","Q cooldown reduced by 2s"],["Salto de 360 en lugar de 260","Leap 360 instead of 260"],["Curación al abatir tropas","Heal on troop kills"],["X también te cura un 20%","X also heals you for 20%"],["Ráfaga perforante hacia el cursor.","Fire piercing leaves toward the cursor."],["Salta hacia el cursor y golpea al aterrizar.","Leap toward the cursor and strike on landing."],["Gana escudo 4 s y recupera vida.","Gain a 4s shield and heal."],["Invoca una tormenta de hojas durante 3 s.","Summon a leaf storm for 3s."],["Abanico","Fan"],["Pliegue","Fold"],["Capullo","Cocoon"],["Tempestad disponible","Storm ready"],["Tempestad se desbloquea en el nivel 5","Storm unlocks at level 5"],["Tempestad","Storm"],["Mejora con I","Upgrade with I"],["Rival derrotado","Enemy defeated"],["Has caído","You fell"],["Torre enemiga destruida","Enemy tower destroyed"],["Torre aliada perdida","Allied tower lost"],["Guardián · Oleadas reforzadas 82 s","Guardian · Stronger waves for 82s"],["Espíritu · +20% de daño 46 s","Spirit · +20% damage for 46s"],["El Guardián ha despertado","The Guardian has awakened"],["Marea dorada · Refuerzos cada 15 s","Golden tide · Reinforcements every 15s"],["Guardián · impacto","Guardian · Hit"],["El audio no está disponible","Audio unavailable"],["Protegido · Derriba antes las torres exteriores","Protected · Destroy the outer towers first"],["Rango bloqueado por nivel","Level too low for this rank"],["Gana un nivel para mejorar","Level up to upgrade"],["Nivel máximo","Max level"],["Te falta oro","Not enough gold"],["BASTIÓN CARMESÍ","CRIMSON KEEP"],["SANTUARIO · CURACIÓN","SANCTUARY · HEALING"],["¡Esquiva!","Dodge!"],["Guardián · Potencia las oleadas","Guardian · Boosts your waves"],["Espíritu · Fuerza durante 46 s","Spirit · Damage boost for 46s"],["Carmesí","Crimson"],["Protegido · Rompe la línea exterior","Protected · Break the outer line"],["Torre enemiga","Enemy tower"],["Corazón enemigo","Enemy heart"],["Carro de asedio","Siege cart"],["GUARDIÁN","GUARDIAN"],["Guardián","Guardian"],["Espíritu","Spirit"],["Arquero","Archer"],["Soldado","Soldier"],["Norte","North"],["Centro","Center"],["Sur","South"],["Oleada","Wave"],["Refuerzos en marcha","Reinforcements sent"],["Enviados","Sent"],["1 OLA","1 WAVE"],["Automático","Automatic"],["Solo la próxima oleada","Next wave only"],["Después vuelve a automático","Then returns to auto"],["REFUERZOS","REINFORCEMENTS"],["Refuerzos","Reinforcements"],["ORDEN","ORDER"],["Concentra 4 tropas en esta ruta · Pulsa de nuevo para volver a automático","Send 4 troops down this lane · Click again for auto"],["Clic para ir · Arrastra con derecho para mirar · Espacio para volver","Click to move · Right-drag to look · Space to return"],["Clic para ir · Derecho para mirar · Espacio para volver","Click to move · Right-click to look · Space to return"],["Tab · Ver marcador, poder y estado de las tres rutas","Tab · Score, power and lane status"],["Regresando al corazón · C","Returning to the heart · C"],["Defiende el corazón","Defend your heart"],["Destruye el corazón rojo","Destroy the red heart"],["Avanza con tu oleada","Push with your wave"],["¡Tu corazón está bajo asedio!","Your heart is under siege!"],["Refuerzo enemigo","Enemy boost"],["Clic en el mapa para avanzar   ·   Ataque automático   ·   H para ayuda","Click the map to move   ·   Auto-attack   ·   H for help"],["Reapareces en","Respawning in"],["Espacio · Volver a Lúa","Space · Return to Lúa"],["Piloto automático  ·  R para jugar","Autoplay  ·  R to take over"],["Apunta y haz clic · Esc para cancelar","Aim and click · Esc to cancel"],["Regresando","Returning"],["X o clic derecho.","X or right-click."],["DER","RMB"],["TIENDA","SHOP"],["Comprar objetos y mejorar habilidades · I","Buy items and upgrade skills · I"],["Equipo completo","Fully equipped"],["Abrir tienda","Open shop"],["Abrir la tienda para decidir la compra","Open shop to choose an item"],["RESISTENCIA","DEFENSE"],["AVANCE","OFFENSE"],["FORJA","FORGE"],["Resistencia","Defense"],["Avance","Offense"],["Tienda","Shop"],["Equipo","Gear"],["Reliquias","Relics"],["Comprado","Purchased"],["Completo","Maxed"],["Comprar","Buy"],["Faltan","Need"],["Habilidades","Skills"],["puntos","points"],["Mejorar","Upgrade"],["Potencia","Power"],["Recarga","Cooldown"],["Ataque","Attack"],["Vida","Health"],["Magia","Magic"],["Velocidad","Speed"],["Bajas","Kills"],["Caídas","Deaths"],["Tropas","Troops"],["de oro","gold"],["NIV.","LV."],["Niv.","Lv."],["Nivel","Level"],["mejoras","upgrades"],["mejora","upgrade"],["Pulsa I","Press I"]]
+;
+const englishTerms = new Map(translationPairs)
+const termPattern = new RegExp([...englishTerms.keys()].sort((a,b)=>b.length-a.length)
+ .map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gu')
+let language='en'
+function tr(value){
+ if(language==='es'||typeof value!=='string'||!/[a-zA-Záéíóúñ]/.test(value))return value
+ return englishTerms.get(value)??value.replace(termPattern,word=>englishTerms.get(word)).replace('1 points','1 point')
+}
+function installLanguage(root,el,cv,refresh){
+ const toggle=el('Language')
+ function update(){
+  const en=language==='en'
+  document.documentElement.lang=language
+  document.title=en?'Mil Hojas · Duel in the Valley':'Mil Hojas · Duelo en el valle'
+  toggle.innerHTML='<span class="'+(en?'chosen':'')+'">EN</span> / <span class="'+(!en?'chosen':'')+'">ES</span>'
+  toggle.title=en?'Cambiar a español':'Switch to English'
+  toggle.setAttribute('aria-label',toggle.title)
+  el('Quit').textContent=tr('Salir')
+  el('Guide').title=en?'How to play · H':'Cómo jugar · H'
+  cv.setAttribute('aria-label',en?'Mil Hojas · Battlefield. WASD or click to move. I for shop and H for help.':'Mil Hojas · Campo de batalla. WASD o clic para moverte. I para tienda y H para ayuda.')
+ }
+ toggle.onclick=()=>{language=language==='en'?'es':'en';update();refresh();cv.focus()}
+ update()
+}
+
 ;
 'use strict'
 // World coordinates, shared by the client and the headless match runner.
@@ -1050,7 +1078,7 @@ function rect(x,y,w,h,fill,r=0,stroke){
  if(stroke){c.strokeStyle=stroke;c.lineWidth=1.4;c.stroke()}
 }
 function label(t,x,y,size,color=cream,align='center',font='Segoe UI',weight=700){
- c.font=weight+' '+size+'px '+font;c.textAlign=align;c.fillStyle=color;c.fillText(t,x,y)
+ c.font=weight+' '+size+'px '+font;c.textAlign=align;c.fillStyle=color;c.fillText(tr(t),x,y)
 }
 function grad(x,y,v,w,...stops){const g=c.createLinearGradient(x,y,v,w);stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g}
 function halo(x,y,r,col){
@@ -1773,7 +1801,7 @@ const sampleTime=null,sampleSlot=null,sampleOff=null
 ;
 function mount(root,signal,notify,quit,quick=false,standalone=false,resume){
  const name='Mil Hojas',weather=createWeather()
- const zoomPref=visorConfig.define(name,'zoom',{initial:100,min:30,max:152})
+ const zoomPref=visorConfig.define(name,'zoom',{initial:65,min:30,max:152})
  let preferred=resume?.preferred??(resume?.screen==='play'?resume.zoom:zoomPref.get()/100)
  zoomPref.subscribe(n=>{preferred=n/100;if(screen==='play')zoom=preferred},signal)
  root.innerHTML=`<style>
@@ -1801,7 +1829,7 @@ function mount(root,signal,notify,quit,quick=false,standalone=false,resume){
  @media(max-width:950px){.grove .bar #mhPause{width:30px;height:28px}}
 
  @media(max-width:950px){.grove .bar{right:6px;top:6px;gap:2px}.grove .bar button{padding:5px}.grove .pauseStatus{display:none}}
- </style><section class="grove"><canvas tabindex="0" aria-label="Mil Hojas · Campo de batalla. WASD o clic para moverte. I para tienda y H para ayuda."></canvas><div class="bar"><button id="mhGuide">? · H</button><button id="mhAudio">Sonido off</button><button id="mhPause"></button><button id="mhQuit">Salir</button></div></section>`
+ .grove .bar #mhLanguage{color:#c4d2d3;font-size:13px;white-space:nowrap}.grove #mhLanguage .chosen{color:#77f7db;border-bottom:2px solid currentColor}</style><section class="grove"><canvas tabindex="0" aria-label="Mil Hojas · Campo de batalla. WASD o clic para moverte. I para tienda y H para ayuda."></canvas><div class="bar"><button id="mhLanguage" type="button"></button><button id="mhGuide">? · H</button><button id="mhAudio">Sonido off</button><button id="mhPause" class="centered"></button><button id="mhQuit">Salir</button></div></section>`
  const el=id=>root.querySelector('#mh'+id),cv=root.querySelector('.grove canvas')
  c=cv.getContext('2d',{alpha:false})
  const controls=el('Pause'),keys={},on=(node,type,fn,opts={})=>node.addEventListener(type,fn,{...opts,signal})
@@ -1818,12 +1846,17 @@ function mount(root,signal,notify,quit,quick=false,standalone=false,resume){
   hero.auto=value;hero.way=[];hero.target=null;hero.nextThink=0;hero.retreat=false;hero.laneTime=null;aim=null;send()
  }})
  const pilot=root.querySelector('.grove .bar [aria-pressed]')||controls.previousElementSibling.previousElementSibling
+ installLanguage(root,el,cv,()=>{send();draw()})
  function ui(){
+  controls.title=tr(paused?'Continuar la partida':'Pausar la partida')
+  controls.setAttribute('aria-label',controls.title)
+  const status=root.querySelector('.pauseStatus')
+  if(status)status.textContent=tr('Ⅱ En pausa')
   el('Quit').hidden=standalone&&screen==='start'
   controls.hidden=pilot.hidden=screen!=='play'||over
   if(!pilot.hidden)pilot.textContent=hero.auto?'Auto ✓ · R':'Auto · R'
   el('Guide').hidden=over
-  el('Audio').textContent=sound?'Sonido ✓':'Sonido off'
+  el('Audio').textContent=tr(sound?'Sonido ✓':'Sonido off')
  }
  function send(zoomManual=false){
   if(!hero)return
@@ -2253,7 +2286,7 @@ function mount(root,signal,notify,quit,quick=false,standalone=false,resume){
    if(u===selecting&&screen==='play'&&!panel&&!paused){
     const detail=u.kind==='guardian'?'Guardián · Potencia las oleadas':u.kind==='spirit'?'Espíritu · Fuerza durante 46 s':u.kind==='hero'?'Carmesí · Niv. '+u.level:g.locked(u)?'Protegido · Rompe la línea exterior':u.kind==='tower'?'Torre enemiga':u.kind==='base'?'Corazón enemigo':u.kind==='ram'?'Carro de asedio':u.kind==='bow'?'Arquero':'Soldado'
     const s=detail+'   '+Math.ceil(u.hp)+' / '+u.max
-    c.save();c.font='700 15px Segoe UI';const w=c.measureText(s).width+26
+    c.save();c.font='700 15px Segoe UI';const w=c.measureText(tr(s)).width+26
     const px=clamp(u.x,cam.x-ww/(2*zoom)+w/2,cam.x+ww/(2*zoom)-w/2),py=Math.max(cam.y-hh/(2*zoom)+112,u.y-(u.speed?172:u.kind==='base'?390:283))
     rect(px-w/2,py,w,32,hud,9,border);label(s,px,py+22,15,cream);c.restore()
    }
@@ -2468,7 +2501,7 @@ function mount(root,signal,notify,quit,quick=false,standalone=false,resume){
    }
   }
   let y=129
-  const badge=(s,col)=>{const w=18+s.length*9.15;rect(18,y,w,29,'#102733e8',8);label(s,29,y+20,15,col,'left');y+=34}
+  const badge=(s,col)=>{const w=18+tr(s).length*9.15;rect(18,y,w,29,'#102733e8',8);label(s,29,y+20,15,col,'left');y+=34}
   if(g.bases[0].hp<g.bases[0].max||g.bases[1].hp<g.bases[1].max){
    const ratio=g.bases.map(b=>b.hp/b.max)
    for(let i=0;i<2;i++){
@@ -2665,7 +2698,7 @@ function mount(root,signal,notify,quit,quick=false,standalone=false,resume){
    else label(icon,a+27,b+36,23,can?col:'#aaa')
    label(title,a+(illustrated?56:49),b+34,19,can?cream:'#ddd','left')
    label(h.gear[i]+'/4',a+254,b+34,16,text,'right')
-   let words=desc.split(' '),s='',row=0
+   let words=tr(desc).split(' '),s='',row=0
    for(const word of words){if((s+word).length>30){label(s,a+17,b+61,15,text,'left');s='';row++}s+=word+' '}
    label(s,a+17,b+61+row*18,15,text,'left')
    if(!show||paid.i!==i)label((h.gear[i]>=3?'✓ ':'✦ ')+mastery[i],a+17,b+96,13.4,can?(h.gear[i]>=3?teal:gold):text,'left')
@@ -3454,7 +3487,7 @@ function drawRelics(h,x,y,paid){
  }
  function tick(ms){
   if(signal.aborted)return
-  controls.classList.toggle('centered',hasEffect('pauseCenter'))
+  
   const meter=controls.parentElement.querySelector('.similarity')
   if(meter){
    meter.classList.toggle('clockGap',hasEffect('clockGap'))
