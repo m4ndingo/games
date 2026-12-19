@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RELIQUIAS DEL ECLIPSE — ARPG 3D · 100 % Shaders GLSL</title>
+  <style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #04070e; color: #e8f1f5;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+#glCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+.hidden { display: none !important; }
+
+.compile-pill {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 16px; border-radius: 999px;
+  background: rgba(6, 12, 22, 0.84); border: 1px solid rgba(240, 184, 72, 0.42);
+  backdrop-filter: blur(8px); font-size: 12px; letter-spacing: 0.4px; color: #f6dcb0;
+}
+.compile-pill .dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #f2b749;
+  box-shadow: 0 0 10px #f2b749; animation: pulseDot 1s infinite alternate;
+}
+@keyframes pulseDot { from { opacity: 0.4; } to { opacity: 1; } }
+
+.title-overlay, .end-overlay {
+  position: fixed; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 42%, rgba(8, 12, 24, 0.25), rgba(4, 7, 14, 0.72));
+  transition: opacity 0.45s ease;
+}
+.title-card, .end-card {
+  max-width: 610px; width: 90%; padding: 30px 34px; text-align: center;
+  border-radius: 16px;
+  background: rgba(7, 12, 22, 0.78);
+  border: 1px solid rgba(242, 183, 73, 0.34);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+.eyebrow {
+  font-size: 11px; letter-spacing: 2.2px; text-transform: uppercase;
+  color: #f3c46b; margin-bottom: 10px; font-weight: 600;
+}
+.title-card h1, .end-card h2 {
+  font-size: 36px; letter-spacing: 3px; font-weight: 800; margin-bottom: 12px;
+  background: linear-gradient(180deg, #fff5dc 0%, #f0b852 60%, #c87b28 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.subtitle { font-size: 14px; line-height: 1.55; color: #c7d9e3; margin-bottom: 18px; }
+.title-controls {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 12px;
+  margin-bottom: 22px; font-size: 12px; color: #9ec0ce;
+}
+.title-controls b { color: #f6d38b; }
+.title-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn-primary {
+  padding: 11px 24px; border-radius: 999px; border: 1px solid #f7ca6e;
+  background: linear-gradient(135deg, #d68e28, #f2be54); color: #120c05;
+  font-weight: 800; font-size: 13px; letter-spacing: 1.2px; cursor: pointer;
+  box-shadow: 0 0 24px rgba(242, 183, 73, 0.38); transition: transform 0.15s, filter 0.15s;
+}
+.btn-primary:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.btn-ghost {
+  padding: 11px 20px; border-radius: 999px; border: 1px solid rgba(98, 224, 214, 0.45);
+  background: rgba(12, 26, 38, 0.72); color: #9cf2ec;
+  font-weight: 700; font-size: 12px; letter-spacing: 1px; cursor: pointer;
+}
+.btn-ghost:hover { background: rgba(20, 46, 62, 0.85); }
+
+.boss-bar-wrap {
+  position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 22;
+  width: min(500px, 60vw); text-align: center;
+  padding: 8px 16px 10px; border-radius: 12px;
+  background: rgba(10, 8, 16, 0.82); border: 1px solid rgba(242, 128, 60, 0.48);
+  backdrop-filter: blur(8px);
+}
+.boss-title { font-size: 11px; letter-spacing: 2px; font-weight: 700; color: #ffca84; margin-bottom: 6px; }
+.boss-track { height: 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.boss-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #b81d38, #f27b2c, #ffd166);
+  transition: width 0.14s ease-out;
+}
+
+.toast {
+  position: fixed; bottom: 132px; left: 50%; transform: translateX(-50%); z-index: 25;
+  padding: 8px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: rgba(8, 15, 26, 0.88); border: 1px solid rgba(245, 198, 92, 0.55);
+  color: #ffe8b0; backdrop-filter: blur(8px); pointer-events: none;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+
+.hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+.top-left { position: fixed; top: 14px; left: 16px; pointer-events: auto; }
+.quest-badge {
+  padding: 10px 14px; border-radius: 12px; min-width: 268px;
+  background: rgba(6, 12, 22, 0.78); border: 1px solid rgba(242, 183, 73, 0.30);
+  backdrop-filter: blur(8px);
+}
+.quest-head { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: 1.3px; color: #f6cd7b; }
+.quest-head .emblem { color: #52e8dd; font-size: 13px; }
+.lvl-pill {
+  margin-left: auto; padding: 2px 7px; border-radius: 999px; font-size: 10px;
+  background: rgba(242, 183, 73, 0.2); border: 1px solid rgba(242, 183, 73, 0.5); color: #ffe2a4;
+}
+.quest-text { font-size: 12px; color: #d4e5ee; margin: 4px 0 7px; }
+.loot-row { display: flex; gap: 12px; font-size: 11px; color: #95b8c8; }
+.loot-row b { color: #ffe09a; }
+
+.top-right {
+  position: fixed; top: 14px; right: 16px; pointer-events: auto;
+  display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+}
+.pill-btn {
+  padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+  background: rgba(6, 13, 24, 0.80); border: 1px solid rgba(130, 188, 210, 0.28);
+  color: #cfe4ee; backdrop-filter: blur(8px); white-space: nowrap;
+}
+.pill-btn:hover { border-color: rgba(242, 183, 73, 0.55); color: #fff; }
+.pill-btn.active { border-color: rgba(242, 183, 73, 0.65); color: #ffe09e; background: rgba(28, 22, 14, 0.82); }
+.fps-badge {
+  padding: 6px 10px; border-radius: 8px; font-size: 11px; font-family: ui-monospace, Consolas, monospace;
+  background: rgba(6, 13, 24, 0.84); border: 1px solid rgba(82, 232, 221, 0.35);
+  color: #88f2ea; backdrop-filter: blur(8px); white-space: nowrap;
+}
+
+.bottom-left { position: fixed; bottom: 16px; left: 16px; pointer-events: auto; }
+.hero-card {
+  padding: 10px 14px; border-radius: 12px; width: 328px;
+  background: rgba(6, 12, 22, 0.82); border: 1px solid rgba(110, 178, 198, 0.28);
+  backdrop-filter: blur(8px);
+}
+.stat-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.stat-lbl { width: 38px; font-size: 10px; font-weight: 700; letter-spacing: 0.8px; color: #9ec2d0; }
+.bar-track { flex: 1; height: 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.10); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; transition: width 0.12s ease-out; }
+.bar-fill.hp { background: linear-gradient(90deg, #b62038, #ef5252); }
+.bar-fill.mp { background: linear-gradient(90deg, #167a98, #44e2de); }
+.stat-num { width: 52px; text-align: right; font-size: 10px; font-family: ui-monospace, Consolas, monospace; color: #dcecf2; }
+.xp-track { height: 3px; border-radius: 999px; background: rgba(255,255,255,0.08); margin: 2px 0 8px; overflow: hidden; }
+.xp-fill { height: 100%; background: linear-gradient(90deg, #c78b28, #ffe17d); transition: width 0.2s; }
+.skills-row { display: flex; gap: 5px; justify-content: space-between; }
+.skill-chip {
+  flex: 1; text-align: center; padding: 4px 3px; border-radius: 6px; font-size: 10px;
+  background: rgba(14, 24, 38, 0.78); border: 1px solid rgba(118, 196, 210, 0.24); color: #cde2ec;
+}
+.skill-chip.cd { opacity: 0.45; border-color: rgba(255, 110, 110, 0.35); }
+.skill-chip kbd { color: #f6cd7b; font-weight: 700; font-family: inherit; }
+
+.bottom-right { position: fixed; bottom: 16px; right: 16px; }
+.keys-bar {
+  padding: 6px 12px; border-radius: 8px; font-size: 11px; color: #a9c5d2;
+  background: rgba(6, 12, 22, 0.78); border: 1px solid rgba(118, 178, 198, 0.22);
+  backdrop-filter: blur(8px); white-space: nowrap;
+}
+.keys-bar kbd {
+  display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 700;
+  background: rgba(242, 183, 73, 0.16); color: #f7d282; font-family: inherit;
+}
+
+.photo-hint {
+  position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 24;
+  padding: 7px 16px; border-radius: 999px; font-size: 11px; color: #d6eef8;
+  background: rgba(6, 12, 22, 0.84); border: 1px solid rgba(82, 232, 221, 0.42);
+  backdrop-filter: blur(8px); white-space: nowrap;
+}
+.photo-hint b { color: #7ef2e8; }
+
+</style>
+</head>
+<body>
+  <canvas id="glCanvas"></canvas>
+
+  <!-- Live Compilation Pill -->
+  <div id="compilePill" class="compile-pill">
+    <span class="dot"></span>
+    <span id="compileText">Compilando shaders GLSL en GPU… 0/6</span>
+  </div>
+
+  <!-- Title Overlay (transparent over live Eclipse sky & 3D sanctuary!) -->
+  <div id="titleOverlay" class="title-overlay">
+    <div class="title-card">
+      <div class="eyebrow">ARPG 3D · 100 % SHADERS GLSL ES 3.0 · 0 MALLAS · 0 TEXTURAS</div>
+      <h1>RELIQUIAS DEL ECLIPSE</h1>
+      <p class="subtitle">
+        Explora el Santuario del Reloj Astral bajo el eclipse dorado. Abre cofres ancestrales,
+        reúne las 3 Reliquias fractales y derrota al <strong>Guardián del Sello</strong>.
+      </p>
+      <div class="title-controls">
+        <span><b>WASD</b> Mover</span>
+        <span><b>Click Izq / J</b> Espada Rúnica</span>
+        <span><b>Click Der / K</b> Onda Arcana</span>
+        <span><b>Espacio</b> Esquiva</span>
+        <span><b>Q</b> Nova</span>
+        <span><b>E</b> Cofres</span>
+        <span><b>R</b> Auto IA</span>
+      </div>
+      <div class="title-actions">
+        <button id="btnPlay" class="btn-primary">EXPLORAR Y COMBATIR</button>
+        <button id="btnAutoStart" class="btn-ghost">MODO DEMO IA (R)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boss Health Bar (Top Center, appears when Guardián del Sello awakens!) -->
+  <div id="bossBarWrap" class="boss-bar-wrap hidden">
+    <div class="boss-title">EL GUARDIÁN DEL SELLO · COLOSO DEL ECLIPSE</div>
+    <div class="boss-track"><div id="bossFill" class="boss-fill" style="width:100%"></div></div>
+  </div>
+
+  <!-- Floating Event Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Editorial ARPG HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Quest & Loot Summary -->
+    <div class="top-left">
+      <div class="quest-badge">
+        <div class="quest-head">
+          <span class="emblem">◈</span>
+          <span id="zoneLabel">SANTUARIO DEL ECLIPSE</span>
+          <span id="lvlBadge" class="lvl-pill">NV. 1</span>
+        </div>
+        <div id="questText" class="quest-text">Reúne 3 Reliquias para despertar al Guardián</div>
+        <div class="loot-row">
+          <span>✦ Reliquias <b id="uiRelics">0/4</b></span>
+          <span>❖ Cofres <b id="uiChests">0/6</b></span>
+          <span>⚔ Runas <b id="uiRunes">0</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right: Technical Controls & Telemetry -->
+    <div class="top-right">
+      <button id="btnCam" class="pill-btn" title="Cambiar vista (V)">ARPG Acción</button>
+      <button id="btnDetail" class="pill-btn active" title="Complejidad SDF (G)">SDF: Maestra</button>
+      <button id="btnDiag" class="pill-btn" title="Diagnóstico (X)">Final</button>
+      <button id="btnAuto" class="pill-btn" title="Piloto automático IA (R)">Auto</button>
+      <button id="btnPhoto" class="pill-btn" title="Modo Foto DoF (P)">Foto</button>
+      <button id="btnQuality" class="pill-btn" title="Perfil GPU (1-4)">Alto</button>
+      <button id="btnAudio" class="pill-btn" title="Audio Web Audio (M)">Audio: Off</button>
+      <div id="fpsBadge" class="fps-badge">-- FPS · -- ms</div>
+    </div>
+
+    <!-- Bottom Left: Hero HP / Mana / XP & Abilities -->
+    <div class="bottom-left">
+      <div class="hero-card">
+        <div class="stat-bar">
+          <span class="stat-lbl">VIDA</span>
+          <div class="bar-track"><div id="hpFill" class="bar-fill hp" style="width:100%"></div></div>
+          <span id="hpVal" class="stat-num">100/100</span>
+        </div>
+        <div class="stat-bar">
+          <span class="stat-lbl">MANÁ</span>
+          <div class="bar-track"><div id="mpFill" class="bar-fill mp" style="width:100%"></div></div>
+          <span id="mpVal" class="stat-num">100/100</span>
+        </div>
+        <div class="xp-track"><div id="xpFill" class="xp-fill" style="width:0%"></div></div>
+        <div class="skills-row">
+          <div class="skill-chip" id="skSword"><kbd>Izq</kbd> Espada</div>
+          <div class="skill-chip" id="skWave"><kbd>Der</kbd> Onda</div>
+          <div class="skill-chip" id="skDash"><kbd>Esp</kbd> Esquiva</div>
+          <div class="skill-chip" id="skNova"><kbd>Q</kbd> Nova</div>
+          <div class="skill-chip" id="skUse"><kbd>E</kbd> Cofre</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Concise Keybinds (guaranteed fit at 1280x720!) -->
+    <div class="bottom-right">
+      <div class="keys-bar">
+        <kbd>WASD</kbd> Mover · <kbd>V</kbd> Vista · <kbd>G</kbd> SDF · <kbd>X</kbd> Diag · <kbd>R</kbd> Auto · <kbd>P</kbd> Foto · <kbd>1-4</kbd> Cal · <kbd>H</kbd> HUD
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Mode Hint -->
+  <div id="photoHint" class="photo-hint hidden">
+    MODO FOTO DoF (Pausa) · <b>Izq</b> Orbitar · <b>Der/Med</b> Pan 3D · <b>Rueda</b> Zoom · <b>[ / ]</b> Foco · <b>P</b> Volver al combate
+  </div>
+
+  <!-- Victory / Defeat Overlay -->
+  <div id="endOverlay" class="end-overlay hidden">
+    <div class="end-card">
+      <div id="endEyebrow" class="eyebrow">ECLIPSE CONQUISTADO</div>
+      <h2 id="endTitle">¡VICTORIA DEL SANTUARIO!</h2>
+      <p id="endStats" class="subtitle"></p>
+      <button id="btnRestart" class="btn-primary">NUEVA PARTIDA (ENTER)</button>
+    </div>
+  </div>
+
+  <script>
+(()=>{var M=`#version 300 es
+precision highp float;
+out vec2 vUv;
+void main() {
+  vec2 pos = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  vUv = pos;
+  gl_Position = vec4(pos * 2.0 - 1.0, 0.0, 1.0);
+}
+`;var I=`// ============================================================================
+// common.glsl \u2014 Reliquias del Eclipse \xB7 Shared Noise, Solar Eclipse Sky,
+//               Astral Fog, Dynamic ARPG Lights & Volumetric Helpers
+// NOTE: \`ZERO\` MUST be defined before including common.glsl!
+// ============================================================================
+
+const float PI  = 3.14159265359;
+const float TAU = 6.28318530718;
+
+const float WATER_Y      = 0.0;
+const float COURT_Y      = 1.60;
+const float ISLE_Y       = 2.40;
+
+// 3-Point Cinema Lighting:
+//   - ECLIPSE_DIR (North horizon -Z): Giant Solar Eclipse sky disc + warm molten-amber Rim/Backlight & water reflection!
+//   - KEY_DIR (3/4 Front-West +Z/-X): Shadow-casting raking Key Light that sculpts Hero, Boss, Chests & Ruins (ZERO backlit blackout!)
+const vec3 ECLIPSE_DIR   = normalize(vec3(-0.14, 0.33, -0.933));
+const vec3 ECLIPSE_COLOR = vec3(1.75, 0.85, 0.26);  // Fiery molten amber Eclipse rim light
+const vec3 SUN_DIR       = normalize(vec3(-0.62, 0.56,  0.55));  // Primary 3/4 Rembrandt Key Light (shadow-casting!)
+const vec3 SUN_COLOR     = vec3(2.35, 1.98, 1.52);  // Crisp astral silver-gold key light
+const vec3 FILL_COLOR    = vec3(0.06, 0.20, 0.34);  // Deep cold teal twilight fill
+
+const mat2 ROT2 = mat2(0.80, -0.60, 0.60, 0.80);
+
+// ---------- Deterministic Hash & Smooth Value Noise (ZERO-guarded!) ----------
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+vec2 hash22(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float hash13(vec3 p3) {
+  p3 = fract(p3 * 0.1031);
+  p3 += dot(p3, p3.zyx + 31.32);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float ignNoise(vec2 px) {
+  return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715))));
+}
+
+float vnoise2(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash12(i + vec2(0.0, 0.0)), hash12(i + vec2(1.0, 0.0)), u.x),
+    mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float vnoise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f);
+  float n000 = hash13(i + vec3(0.0, 0.0, 0.0));
+  float n100 = hash13(i + vec3(1.0, 0.0, 0.0));
+  float n010 = hash13(i + vec3(0.0, 1.0, 0.0));
+  float n110 = hash13(i + vec3(1.0, 1.0, 0.0));
+  float n001 = hash13(i + vec3(0.0, 0.0, 1.0));
+  float n101 = hash13(i + vec3(1.0, 0.0, 1.0));
+  float n011 = hash13(i + vec3(0.0, 1.0, 1.0));
+  float n111 = hash13(i + vec3(1.0, 1.0, 1.0));
+  float nx00 = mix(n000, n100, u.x);
+  float nx10 = mix(n010, n110, u.x);
+  float nx01 = mix(n001, n101, u.x);
+  float nx11 = mix(n011, n111, u.x);
+  return mix(mix(nx00, nx10, u.y), mix(nx01, nx11, u.y), u.z);
+}
+
+float fbm2(vec2 p, int octs) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = ZERO; i < 6; i++) {
+    if (i >= octs) break;
+    v += a * vnoise2(p);
+    p = ROT2 * p * 2.04 + vec2(19.3, -11.7);
+    a *= 0.5;
+  }
+  return v;
+}
+
+float ridged2(vec2 p, int octs) {
+  float v = 0.0;
+  float a = 0.5;
+  float w = 1.0;
+  for (int i = ZERO; i < 5; i++) {
+    if (i >= octs) break;
+    float n = 1.0 - abs(vnoise2(p) * 2.0 - 1.0);
+    n = n * n * w;
+    w = clamp(n * 1.65, 0.25, 1.0);
+    v += a * n;
+    p = ROT2 * p * 2.12 + vec2(-13.1, 21.7);
+    a *= 0.5;
+  }
+  return v;
+}
+
+// Fast FMA Voronoi for golden volcanic cracks only (never used for water!)
+float voronoiCrack(vec2 p) {
+  vec2 w = p + 0.28 * sin(p.yx * 1.55 + vec2(0.7, 2.3));
+  vec2 n = floor(w);
+  vec2 f = fract(w);
+  float d1 = 8.0, d2 = 8.0;
+  for (int j = ZERO - 1; j <= 1; j++) {
+    for (int i = ZERO - 1; i <= 1; i++) {
+      vec2 g = vec2(float(i), float(j));
+      vec2 o = hash22(n + g);
+      vec2 r = g + o - f;
+      float d = dot(r, r);
+      if (d < d1) { d2 = d1; d1 = d; }
+      else if (d < d2) { d2 = d; }
+    }
+  }
+  return sqrt(d2) - sqrt(d1);
+}
+
+// ---------- Mysterious Solar Eclipse HDR Sky, Corona, Stars & Spectral Veils ----------
+vec3 evalEclipseSky(vec3 rd, float t) {
+  vec3 d = normalize(rd);
+  float h = clamp(d.y, 0.0, 1.0);
+
+  // Deep mysterious obsidian-indigo zenith -> crisp twilight horizon (ZERO milky washout!)
+  vec3 zenith  = vec3(0.004, 0.008, 0.024);
+  vec3 midSky  = vec3(0.010, 0.026, 0.052);
+  vec3 horizon = vec3(0.026, 0.040, 0.064);
+  vec3 col = mix(horizon, midSky, pow(h, 0.38));
+  col = mix(col, zenith, smoothstep(0.18, 0.85, h));
+
+  // Warm amber twilight glow strictly hugging the northern eclipse horizon
+  float sunCos = dot(d, ECLIPSE_DIR);
+  float sunAng = acos(clamp(sunCos, -1.0, 1.0));
+  float horizWarm = exp(-abs(d.y - 0.14) * 8.0) * pow(max(sunCos * 0.5 + 0.5, 0.0), 4.0);
+  col += vec3(0.32, 0.14, 0.04) * horizWarm * 0.45;
+
+  // Spectral golden-emerald nebula veils (360\xB0 continuous, zero azimuth seam!)
+  if (d.y > -0.02) {
+    vec2 skyUv = d.xz / (max(d.y, 0.08) + 0.34);
+    float veil1 = fbm2(skyUv * 0.42 + vec2(t * 0.014, -t * 0.009), 3);
+    float veil2 = fbm2(ROT2 * skyUv * 0.85 - vec2(t * 0.011, t * 0.015) + veil1 * 0.7, 2);
+    float curtain = smoothstep(0.40, 0.82, veil1 * 0.6 + veil2 * 0.4) * smoothstep(0.02, 0.32, h) * (1.0 - smoothstep(0.55, 0.96, h));
+    vec3 veilCol = mix(vec3(0.03, 0.32, 0.34), vec3(0.55, 0.34, 0.10), smoothstep(0.35, 0.78, veil2));
+    col += veilCol * curtain * 0.32;
+
+    // Crisp starfield in upper indigo vault (faded near bright eclipse corona)
+    if (d.y > 0.06 && sunAng > 0.18) {
+      vec2 sp = skyUv * 68.0;
+      vec2 id = floor(sp);
+      vec2 gv = fract(sp) - 0.5;
+      float r = hash12(id);
+      if (r > 0.968) {
+        float star = smoothstep(0.18, 0.01, length(gv)) * (0.65 + 0.35 * sin(t * (2.0 + r * 4.0) + r * 40.0));
+        col += mix(vec3(0.65, 0.85, 1.0), vec3(1.0, 0.85, 0.55), fract(r * 17.3)) * star * smoothstep(0.06, 0.38, d.y) * 1.4;
+      }
+    }
+  }
+
+  // GIANT SOLAR ECLIPSE (Obsidian Moon Disc + Blazing Golden Corona + Polar Filaments + Astral Halo Ring!)
+  float discR = 0.088;
+  // Local 2D tangent frame around ECLIPSE_DIR for radial corona rays
+  vec3 sRight = normalize(cross(vec3(0.0, 1.0, 0.0), ECLIPSE_DIR));
+  vec3 sUp    = cross(ECLIPSE_DIR, sRight);
+  vec2 sOff   = vec2(dot(d, sRight), dot(d, sUp));
+  float sLen  = length(sOff);
+  vec2 sDir   = sOff / max(sLen, 1e-4);
+  // Radial corona streamers using fast FMA harmonics (no atan seam!)
+  float c2 = sDir.x * sDir.x - sDir.y * sDir.y;
+  float s2 = 2.0 * sDir.x * sDir.y;
+  float c4 = c2 * c2 - s2 * s2;
+  float rayNoise = 0.68 + 0.32 * sin(sDir.x * 11.0 + t * 0.45) * cos(sDir.y * 11.0 - t * 0.35) + 0.22 * c4;
+
+  // Blazing inner diamond-ring corona & crisp controlled atmospheric scatter (keeps black Eclipse disc dramatic!)
+  float rimDist = max(sunAng - discR, 0.0);
+  float innerCorona = exp(-rimDist * 48.0) * 5.2 + exp(-rimDist * 16.0) * 1.15 * rayNoise;
+  float wideGlow    = exp(-sunAng * 5.2) * 0.32;
+  // Faint mystical astral ring orbiting the eclipse!
+  float astralRing  = exp(-pow((sunAng - 0.165) * 88.0, 2.0)) * (0.45 + 0.55 * (0.5 + 0.5 * c2)) * 0.52;
+  vec3 coronaCol    = vec3(1.0, 0.72, 0.24) * innerCorona + vec3(0.75, 0.36, 0.10) * wideGlow + vec3(0.24, 0.88, 0.80) * astralRing;
+
+  // Pitch-black obsidian eclipsed sun disc occludes background stars & inner corona cleanly!
+  float moonMask = smoothstep(discR - 0.003, discR + 0.0025, sunAng);
+  col = mix(vec3(0.006, 0.008, 0.015), col, moonMask);
+  col += coronaCol * smoothstep(discR - 0.004, discR + 0.006, sunAng);
+  // Subtle fiery solar prominence arc on upper-left limb of eclipse
+  float prom = exp(-pow((sunAng - discR - 0.003) * 140.0, 2.0)) * smoothstep(0.15, 0.85, sDir.y - sDir.x * 0.5);
+  col += vec3(4.5, 2.2, 0.55) * prom;
+
+  return col;
+}
+
+vec3 eclipseIrradiance(vec3 N) {
+  vec3 upCol  = vec3(0.018, 0.044, 0.078);
+  vec3 midCol = vec3(0.032, 0.024, 0.022);
+  vec3 gndCol = vec3(0.006, 0.012, 0.022);
+  vec3 skyI   = mix(gndCol, upCol, N.y * 0.5 + 0.5);
+  float sunHem = max(dot(N, SUN_DIR) * 0.5 + 0.5, 0.0);
+  return skyI * 0.58 + midCol * sunHem * 0.28;
+}
+
+// Crystal-clear playable sanctuary (0 fog < 38 m!) + crisp deep-indigo distant depth only (ZERO beige bruma!)
+vec3 applyEclipseFog(vec3 col, vec3 ro, vec3 p) {
+  vec3 diff = p - ro;
+  float dist = length(diff);
+  vec3 rd = diff / max(dist, 0.001);
+  float fogStart = max(dist - 38.0, 0.0);
+  float avgH = max(0.0, 0.5 * (ro.y + p.y));
+  float heightScale = exp(-avgH * 0.032);
+  float fogAmt = 1.0 - exp(-fogStart * (0.0012 + 0.0014 * heightScale));
+  fogAmt = clamp(fogAmt, 0.0, 0.48);
+
+  float sunCos = max(dot(rd, ECLIPSE_DIR), 0.0);
+  vec3 fogCol = mix(vec3(0.006, 0.012, 0.026), vec3(0.075, 0.038, 0.016), pow(sunCos, 6.0) * 0.38);
+  return mix(col, fogCol, fogAmt);
+}
+
+// ---------- 6 Sanctuary Architectural Braziers / Shrine Beacons ----------
+vec4 getSanctuaryLightPos(int i, float t) {
+  if (i == 0) return vec4(  0.0,  2.85 + sin(t * 2.2) * 0.12,   0.0, 16.0); // Central Astral Shrine Fountain (Cyan-Gold)
+  if (i == 1) return vec4(  0.0,  6.20, -34.0, 24.0);                       // Northern Eclipse Boss Altar (Amber-Gold)
+  if (i == 2) return vec4( 13.5,  3.60,  13.5, 14.0);                       // SE Courtyard Brazier (Warm Torch Gold)
+  if (i == 3) return vec4(-13.5,  3.60,  13.5, 14.0);                       // SW Courtyard Brazier (Warm Torch Gold)
+  if (i == 4) return vec4( 34.0,  4.20,   0.0, 16.0);                       // East Treasury Beacon (Emerald-Gold)
+  return           vec4(-34.0,  4.20,   0.0, 16.0);                         // West Fractal Garden Beacon (Cyan-Jade)
+}
+
+vec3 getSanctuaryLightCol(int i, float t) {
+  float flick = 0.90 + 0.10 * sin(t * 5.2 + float(i) * 2.1);
+  if (i == 0) return vec3(0.45, 2.40, 2.65) * flick;
+  if (i == 1) return vec3(3.40, 1.45, 0.45) * flick;
+  if (i == 2 || i == 3) return vec3(2.85, 1.42, 0.48) * flick;
+  if (i == 4) return vec3(2.60, 1.95, 0.60) * flick;
+  return           vec3(0.32, 2.35, 1.85) * flick;
+}
+`;var H=`// ============================================================================
+// eclipse_sdf.glsl \u2014 RELIQUIAS DEL ECLIPSE (100% Pure Mathematical SDF World)
+// - Continuous 360\xB0 volcanic obsidian caldera canyon (ZERO waves / gaps!)
+// - Octagonal Astral Courtyard, 4 Euclidean 2-neighbor bridged stairs, 4 Isles,
+//   Chebyshev 12-flute ruined colonnades & exact CSG gothic arches
+// - 3 True Macro-Quality Fractal Flora Species with Orbit-Trap (\`gTrap\`):
+//     1) 7-Iter Golden-Angle Phyllotactic KIFS Crystal-Trees
+//     2) Pierced 3D Fractal Glass-Sponge Rose-Chalices (Chebyshev FMA 5->15->30->60)
+//     3) 3-Level Pre-Skewed Hierarchical Fractal Sea-Ferns (O(1), ZERO cell clip!)
+// - 100% Animated 3D SDF ARPG Entities: Hero Knight + Runic Greatsword + Slash Arc
+//   + Nova Ring, Obsidian Sentinels, Eclipse Wraiths, 5.5 m Boss Colossus,
+//   Articulated Opening Treasure Chests, Floating Golden Relics & Arcane Projectiles!
+// - ZERO const arrays in ZERO loops (zero FXC dcl_indexableTemp spill!)
+// ============================================================================
+
+// Material IDs:
+//   1.0 = Volcanic Obsidian Cliffs, Craggy Boulders & Gold-Veined Basalt
+//   2.0 = Carved Sanctuary Stone (Triplanar Masonry & 2D Courtyard Flagstones)
+//   3.0 = Patinated Ancient Gold & Runic Bronze (Rings, Chest Trim, Boss Astrolabe, Armor Trim)
+//   4.0 = Fractal KIFS Crystal-Trees (Orbit-Trap: Basalt-Jade -> Emerald -> Glowing Gold-Cyan Buds)
+//   5.0 = Pierced 3D Fractal Rose-Chalices (Orbit-Trap: Deep Violet -> Ruby -> Luminous Filigree)
+//   6.0 = Radiant Emissive Energy (Hero Blade/Slash/Nova, Relics, Chest Glow, Projectiles, Cores)
+//   7.0 = Dynamic ARPG Bodies (Hero Cloak/Armor, Chest Wood, Enemy Stone Armor, Hit-Flash/Telegraph)
+//   8.0 = 3-Level Hierarchical Fractal Sea-Ferns (Orbit-Trap: Olive Stipe -> Lush Jade Pinnules)
+//   9.0 = Obsidian Mirror Water Pool (y = 0.0)
+
+// Dynamic ARPG Entity Uniforms (Constant-Buffer Indexed \u2014 ZERO register spill!)
+uniform vec4 uHeroPos;       // xyz = feet world pos, w = facing yaw
+uniform vec4 uHeroAnim;      // x = stridePhase, y = moveSpeed (0..1), z = slashT (0..1, >0 active), w = comboSign (-1/+1)
+uniform vec4 uHeroFX;        // x = dashGlow (0..1), y = novaRadius (>0 active), z = hitFlash (0..1), w = bladeTier (0..1)
+uniform vec4 uEnemies[6];    // xyz = pos, w = type (0=dead, 1=Sentinel, 2=Wraith, 3=Boss Colossus)
+uniform vec4 uEnemyAnim[6];  // x = yaw, y = aliveScale (0..1), z = flash (-1=telegraph .. +1=hit), w = bob/attackPhase
+uniform vec4 uLoot[8];       // xyz = pos, w = type (0=gone, 1=chest_closed, 2=chest_open, 3=floating_relic)
+uniform vec4 uLootAnim[8];   // x = yaw, y = lidAngle (0..1.4) or spin, z = glowPulse (0..1), w = tier
+uniform vec4 uProj[6];       // xyz = pos, w = type (0=off, 1=hero wave, 2=enemy orb, 3=boss orb)
+uniform vec4 uProjDir[6];    // xyz = dir, w = radius
+uniform int  uHasProj;       // 1 if any projectile active, 0 skips loop completely!
+
+float gTrap = 0.5;
+
+// ---------- Exact Lipschitz-1 Primitives & CSG ----------
+vec2 opU(vec2 a, vec2 b) { return a.x <= b.x ? a : b; }
+
+float smin(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / max(k, 1e-4);
+  return min(a, b) - h * h * k * 0.25;
+}
+
+float smax(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / max(k, 1e-4);
+  return max(a, b) + h * h * k * 0.25;
+}
+
+float sdBox(vec3 p, vec3 b) {
+  vec3 q = abs(p) - b;
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+}
+
+float sdCylinderY(vec3 p, float r, float hh) {
+  vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, hh);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+}
+
+float sdTorusXZ(vec3 p, float R, float r) {
+  vec2 q = vec2(length(p.xz) - R, p.y);
+  return length(q) - r;
+}
+
+float sdCapsule(vec3 p, vec3 a, vec3 b, float r) {
+  vec3 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+  return length(pa - ba * h) - r;
+}
+
+float sdOctahedron(vec3 p, float s) {
+  p = abs(p);
+  return (p.x + p.y + p.z - s) * 0.57735027;
+}
+
+float sdEllipsoid(vec3 p, vec3 r) {
+  float k0 = length(p / r);
+  float k1 = length(p / (r * r));
+  return k0 * (k0 - 1.0) / max(k1, 1e-4);
+}
+
+// Exact C1 pointed gothic arch extruded along Z
+float sdGothicArchZ(vec3 p, float hw, float springY, float rise, float hd) {
+  vec2 q = vec2(abs(p.x), p.y);
+  float d2;
+  if (q.y <= springY) {
+    d2 = max(q.x - hw, -q.y);
+  } else {
+    float R = (hw * hw + rise * rise) / max(2.0 * hw, 0.001);
+    d2 = length(q - vec2(hw - R, springY)) - R;
+  }
+  float dz = abs(p.z) - hd;
+  return min(max(d2, dz), 0.0) + length(max(vec2(d2, dz), 0.0));
+}
+
+mat2 rot2(float a) {
+  float c = cos(a), s = sin(a);
+  return mat2(c, -s, s, c);
+}
+
+// ---------- 360\xB0 Continuous Obsidian Caldera Canyon Heightfield (ZERO atan(), ZERO wasted fbm2!) ----------
+float calderaHeight(vec2 xz, int detail) {
+  float rad = length(xz);
+  // Deep calm submarine mirror pool basin under the sanctuary (only needs fbm2 when rad < 58 m!)
+  float h = -2.8;
+  if (rad < 58.0) {
+    float low = (fbm2(xz * 0.014 + vec2(3.7, -5.2), 2) - 0.5) * 4.5;
+    h += low * 0.25;
+  }
+
+  if (rad > 43.0) {
+    // Smooth 360\xB0 surrounding canyon walls starting cleanly outside the 4 outer isles (R > 46 m!)
+    float rim = smoothstep(46.0, 128.0, rad);
+    // Exact half-angle FMA identity for northern eclipse valley notch (0 atan(), 0 sin()!)
+    vec2 dir = xz / max(rad, 1e-4);
+    float align = clamp(0.5 - 0.5 * dot(dir, vec2(-0.2466, -0.9691)), 0.0, 1.0);
+    float eclipseNotch = exp(-align * 10.0);
+    float peakScale = mix(1.0, 0.42, eclipseNotch);
+
+    int octL = (detail >= 2 && rad < 95.0) ? 3 : 2;
+    float r1 = ridged2(xz * 0.017 + vec2(-2.1, 4.4), octL);
+    float r2 = (detail >= 1 && rad < 145.0) ? (vnoise2(xz * 0.055) - 0.5) * 4.2 * (1.0 - smoothstep(75.0, 145.0, rad)) : 0.0;
+    float ridge = (14.0 + r1 * 56.0 + r2) * rim * peakScale;
+    float outerWall = 26.0 * smoothstep(105.0, 185.0, rad) * mix(1.0, 0.55, eclipseNotch);
+    h = smax(h, -1.6 + ridge + outerWall, 6.0);
+  }
+  return h;
+}
+
+// ---------- Chebyshev FMA 12-Flute Ruined Sanctuary Column (ZERO atan/cos!) ----------
+float sdFlutedColumn(vec3 p, float r, float h, int detail) {
+  float d = sdBox(p - vec3(0.0, 0.22, 0.0), vec3(r * 1.38, 0.22, r * 1.38));
+  float t = clamp(p.y / max(h, 0.1), 0.0, 1.0);
+  float shaftR = r * mix(1.0, 0.86, t);
+  float rad2 = dot(p.xz, p.xz);
+  float rad = sqrt(rad2);
+  if (detail >= 1 && p.y > 0.48 && p.y < h - 0.55 && rad < r * 2.0) {
+    vec2 u = p.xz / max(rad, 1e-4);
+    float c2 = u.x * u.x - u.y * u.y;
+    float s2 = 2.0 * u.x * u.y;
+    float c4 = c2 * c2 - s2 * s2;
+    float s4 = 2.0 * c2 * s2;
+    float c6 = c4 * c2 - s4 * s2;
+    float c12 = 2.0 * c6 * c6 - 1.0;
+    float fw = smoothstep(r * 2.0, r * 1.3, rad);
+    shaftR -= 0.082 * r * (0.5 + 0.5 * c12) * fw;
+    if (detail >= 2) {
+      float drum = abs(fract(p.y * 0.46) - 0.5);
+      shaftR -= 0.024 * r * (1.0 - smoothstep(0.0, 0.045, drum)) * fw;
+    }
+  }
+  float shaft = max(rad - shaftR, max(-p.y, p.y - h)) * 0.84;
+  d = min(d, shaft);
+  d = min(d, sdBox(p - vec3(0.0, h - 0.16, 0.0), vec3(r * 1.44, 0.20, r * 1.44)));
+  return d;
+}
+
+// ============================================================================
+// TRUE MACRO-QUALITY FRACTAL LIVING FLORA (Orbit-Trap \`gTrap\`, Prepass-Safe!)
+// ============================================================================
+
+// ---------- FLORA 1: 7-Iteration Golden-Angle Phyllotactic KIFS Crystal-Tree (MAT 4) ----------
+float sdKifsCrystalTree(vec3 p, float scale, int detail, float t, out float trap) {
+  vec3 q = p / scale;
+  if (detail < 0) {
+    // Ultra-fast shadow/AO proxy hull (trunk + canopy ellipsoid -> identical soft shadow & AO at 25x speed!)
+    trap = 0.5;
+    float trk = sdCapsule(q, vec3(0.0, -0.35, 0.0), vec3(0.0, 0.72, 0.0), 0.13);
+    float can = sdEllipsoid(q - vec3(0.0, 0.88, 0.0), vec3(0.68, 0.42, 0.68));
+    return min(trk, can) * scale;
+  }
+  int iters = (detail >= 2) ? 7 : ((detail == 1) ? 5 : 4);
+  float hy = max(q.y, 0.0);
+  q.x += sin(hy * 1.6 + 0.3) * 0.055 * hy + sin(t * 0.9 + hy * 1.5 + p.x * 0.2) * 0.012 * hy;
+  q.z += cos(hy * 1.4 - 0.4) * 0.048 * hy;
+
+  // Sculpted buttressed holdfast root (zero atan()!)
+  float buttress = 0.015 * sin(q.x * 24.0 + q.z * 14.0) * cos(q.z * 24.0 - q.x * 14.0) * exp(-max(q.y + 0.06, 0.0) * 5.2);
+  float rootR = 0.072 + 0.095 * exp(-max(q.y + 0.12, 0.0) * 6.2) + buttress;
+  float d = max(length(q.xz) - rootR, max(-q.y - 0.35, q.y - 0.26));
+  float s = 1.0;
+  float tr = 0.08;
+
+  for (int i = ZERO; i < 7; i++) {
+    if (i >= iters) break;
+    q.y -= 0.24;
+    q.x = abs(q.x) - 0.036;                                // Asymmetric 1-axis split (zero mirror seam!)
+    q.xy = mat2(0.883, 0.469, -0.469, 0.883) * q.xy;       // 28\xB0 outward branching
+    q.xz = mat2(-0.7374, 0.6755, -0.6755, -0.7374) * q.xz; // 137.5\xB0 golden-angle phyllotactic 3D twist!
+    q.yz = mat2(0.985, 0.174, -0.174, 0.985) * q.yz;
+    q *= 1.32;
+    s *= 1.32;
+    float fi = float(i);
+    float bLen = (detail == 0 && i == 3) ? 0.60 : 0.46;
+    float rBr = mix(0.066, 0.016, fi * 0.155);
+    float bLoc = sdCapsule(q, vec3(0.0, -0.02, 0.0), vec3(0.0, bLen, 0.0), rBr);
+    if (detail >= 2 && i >= 4) {
+      // Budding fractal crystal-octahedron florets at fine branch tips!
+      float bud = sdOctahedron(q - vec3(0.0, bLen + 0.01, 0.0), rBr * 2.1);
+      bLoc = smin(bLoc, bud, 0.016);
+    }
+    float bd = bLoc / s;
+    float gen = (fi + 1.0) / float(iters);
+    tr = mix(tr, gen, smoothstep(0.045 / s, -0.010 / s, bd - d));
+    d = smin(d, bd, 0.038 / s);
+    // Conservative early exit: fine twigs i=5,6 have max reach <= 0.155 -> skip when far from 5-iter skeleton!
+    if (i == 4 && iters > 5 && d > 0.26) { d -= 0.16; break; }
+  }
+  if (detail >= 1 && abs(d) < 0.05) {
+    float c1 = abs(dot(sin(p * 20.0), cos(p.yzx * 20.0)));
+    d += clamp(0.52 - c1, 0.0, 1.0) * 0.007 / scale;
+  }
+  trap = clamp(tr, 0.0, 1.0);
+  return d * scale * 0.62;
+}
+
+// ---------- FLORA 2: Pierced 3D Fractal Crystal Rose-Chalice (Chebyshev FMA 5->15->30->60, MAT 5) ----------
+float sdPiercedChalice(vec3 p, float scale, int detail, out float trap) {
+  vec3 q = p / scale;
+  if (detail < 0) {
+    // Ultra-fast shadow/AO proxy hull (flared chalice cluster -> identical soft shadow & AO at 30x speed!)
+    trap = 0.5;
+    float h = 1.24;
+    float ty = clamp(q.y / h, 0.0, 1.0);
+    float r = mix(0.28, 0.64, ty);
+    return max(length(q.xz) - r, max(-q.y - 0.35, q.y - h)) * scale * 0.85;
+  }
+  float d = 1e5;
+  float tr = 0.2;
+  for (int i = ZERO; i < 3; i++) {
+    float fi = float(i);
+    vec3 qt = q;
+    if (i > 0) {
+      float ang = fi * 2.15 - 0.35;
+      float ca = cos(ang), sa = sin(ang);
+      qt -= vec3(ca * 0.27, 0.0, sa * 0.27);
+      qt.xy = rot2(-0.28 * ca) * qt.xy;
+      qt.yz = rot2( 0.26 * sa) * qt.yz;
+    }
+
+    float h = 1.24 - fi * 0.20;
+    float rBase = 0.13 - fi * 0.015;
+    float rTop  = 0.40 - fi * 0.050;
+    float seed  = fi * 1.9 + 0.5;
+    float ty = clamp(qt.y / max(h, 0.1), 0.0, 1.0);
+    vec3 qp = qt;
+    qp.x += sin(ty * 2.3 + seed) * 0.11 * ty;
+    qp.z += cos(ty * 1.9 - seed) * 0.09 * ty;
+
+    float rad = length(qp.xz);
+    vec2 u = (rot2(ty * 1.1 + seed) * qp.xz) * inversesqrt(max(dot(qp.xz, qp.xz), 1e-5));
+    float c2 = u.x * u.x - u.y * u.y;
+    float s2 = 2.0 * u.x * u.y;
+    float c4 = c2 * c2 - s2 * s2;
+    float s4 = 2.0 * c2 * s2;
+    float c5 = c4 * u.x - s4 * u.y;
+    float s5 = s4 * u.x + c4 * u.y;
+    float s15 = s5 * (3.0 - 4.0 * s5 * s5);
+    float c15 = c5 * (4.0 * c5 * c5 - 3.0);
+    float s30 = 2.0 * s15 * c15;
+
+    float pleat1 = s5  * 0.072 * smoothstep(0.18, 0.95, ty);
+    float pleat2 = s15 * 0.024 * smoothstep(0.32, 1.0, ty);
+    float pleat3 = (detail >= 1) ? (s30 * 0.009 * smoothstep(0.45, 1.0, ty)) : 0.0;
+    float pleat4 = (detail >= 2) ? (s30 * (1.0 - 2.0 * s15 * s15) * 0.006 * smoothstep(0.55, 1.0, ty)) : 0.0;
+
+    float flare = mix(rBase, rTop, ty * sqrt(max(ty, 0.001))) + 0.080 * exp(-max(qt.y + 0.10, 0.0) * 5.5);
+    float rWave = flare + pleat1 + pleat2 + ((detail >= 1) ? (pleat3 + pleat4 - 0.013) : 0.013);
+    float hWave = h + pleat1 * 1.02 + pleat2 * 0.80 + ((detail >= 1) ? (pleat3 * 1.2 - 0.015) : 0.015);
+
+    float wallHalf = mix(0.046, 0.022, smoothstep(0.15, 0.85, ty));
+    float ringD = abs(rad - rWave) - wallHalf;
+    float cupFloor = max(rad - rWave - wallHalf, qt.y - h * 0.18);
+    float body = min(max(ringD, max(-qt.y - 0.55, qt.y - hWave)), max(cupFloor, -qt.y - 0.55));
+    float lip = length(vec2(rad - rWave, qt.y - hWave)) - wallHalf * 1.15;
+    float ch = smin(body, lip, 0.018);
+
+    float latGlow = 0.0;
+    // Exact conservative surface-band gate: fen >= 0.0 ALWAYS adds to ch -> skip 18 trig ops when abs(ch) >= 0.12!
+    if (detail >= 1 && abs(ch) < 0.12) {
+      float fenMask = smoothstep(0.20, 0.50, ty) * (1.0 - smoothstep(0.86, 0.98, ty));
+      vec3 lp = qp * 15.0 + vec3(seed, 0.0, -seed);
+      float g1 = abs(dot(sin(lp), cos(lp.yzx)));
+      float g2 = abs(dot(sin(lp * 2.05 + 1.3), cos(lp.zxy * 2.05)));
+      float fen = max(smoothstep(0.42, 0.14, g1) * 0.058 - smoothstep(0.46, 0.16, g2) * 0.015, 0.0) * fenMask;
+      latGlow = smoothstep(0.48, 0.24, g1) * 0.55 + smoothstep(0.48, 0.20, g2) * 0.45;
+      if (detail >= 2) {
+        float g3 = abs(dot(sin(lp * 4.2 - 0.7), cos(lp.yzx * 4.2)));
+        fen += clamp(0.48 - g3, 0.0, 1.0) * 0.008 * smoothstep(0.10, 0.35, ty);
+      }
+      ch += fen;
+    }
+    ch *= 0.52;
+    float ct = clamp(ty * 0.52 + smoothstep(0.76, 1.0, ty) * 0.38 + latGlow * 0.24, 0.0, 1.0);
+    tr = mix(tr, ct, smoothstep(0.06, -0.02, ch - d));
+    d = smin(d, ch, 0.068);
+  }
+  trap = tr;
+  return d * scale;
+}
+
+// ---------- FLORA 3: 3-Level Pre-Skewed Hierarchical Fractal Sea-Fern (O(1), ZERO cell clip, MAT 8) ----------
+float sdFractalFern(vec3 p, float scale, int detail, float t, out float trap) {
+  vec3 q = p / scale;
+  if (detail < 0) {
+    // Ultra-fast shadow/AO proxy hull (tufted fern silhouette -> identical soft shadow & AO at 35x speed!)
+    trap = 0.5;
+    return sdEllipsoid(q - vec3(0.0, 1.05, 0.0), vec3(0.78, 1.15, 0.78)) * scale;
+  }
+  float d = 1e5;
+  float tr = 0.25;
+  for (int i = ZERO; i < 3; i++) {
+    float fi = float(i);
+    float ang = fi * 2.12 + 0.25;
+    float ca = cos(ang), sa = sin(ang);
+    float radO = (i == 0) ? 0.0 : 0.20;
+    float fH = 2.28 - fi * 0.26;
+    float seed = fi * 2.3 + 0.5;
+
+    vec3 fq = q - vec3(ca * radO, 0.0, sa * radO);
+    fq.xz = mat2(ca, -sa, sa, ca) * fq.xz;
+    float ny = clamp(fq.y / fH, 0.0, 1.0);
+    fq.x -= sin(t * 1.15 - ny * 3.0 + seed) * 0.12 * ny * ny + 0.25 * ny * ny;
+    fq.z -= cos(t * 0.90 - ny * 2.3 + seed) * 0.08 * ny * ny;
+    fq.xz = rot2(ny * 0.70 + seed * 0.30) * fq.xz;
+
+    float ax = abs(fq.x);
+    // Exact per-frond conservative slab envelope: skips Level-1 & Level-2 round() on the 2 non-nearest fronds!
+    float env = length(max(vec3(ax - 0.66, max(-fq.y - 0.08, fq.y - fH - 0.08), abs(fq.z) - 0.16), 0.0));
+    float frondD;
+    float ft = 0.25;
+    if (env > 0.14) {
+      frondD = env * 0.60;
+    } else {
+      float stipe = sdCapsule(fq, vec3(0.0, -0.35, 0.0), vec3(0.0, fH, 0.0), mix(0.022, 0.005, ny));
+
+      // Level 1: Pre-skew Y before round() -> unclipped sweeping alternating primary fern branches
+      float sp1 = 0.155;
+      float ySkew = fq.y - ax * 0.62 - ((fq.x < 0.0) ? (sp1 * 0.5) : 0.0);
+      float idx1 = clamp(round(ySkew / sp1), 1.0, max(1.0, floor((fH - 0.15) / sp1)));
+      float py0 = idx1 * sp1;
+      float pny = clamp(py0 / fH, 0.04, 0.96);
+      float pLen = 0.58 * sqrt(4.0 * pny * (1.0 - pny)) * (1.0 - 0.24 * pny);
+      float pu = clamp(ax / max(pLen, 0.04), 0.0, 1.0);
+      vec3 pq = vec3(ax, (ySkew - py0) * 0.85 + 0.055 * pu * pu, fq.z - sin(pu * 4.8 + idx1 * 1.7) * 0.018 * pu);
+      float pinnaRib = sdCapsule(pq, vec3(0.0), vec3(pLen, 0.0, 0.0), mix(0.0095, 0.0028, pu));
+
+      // Level 2: Pre-skew X before round() -> hundreds of open lacy secondary leaflets (pinnules)!
+      float ay = abs(pq.y);
+      float sp2 = 0.054;
+      float xSkew = pq.x - ay * 0.64 - ((pq.y < 0.0) ? (sp2 * 0.5) : 0.0);
+      float idx2 = clamp(round(xSkew / sp2), 1.0, max(1.0, floor((pLen - 0.022) / sp2)));
+      float lx0 = idx2 * sp2;
+      float lpu = clamp(lx0 / max(pLen, 0.04), 0.05, 0.95);
+      float lLen = 0.098 * sqrt(4.0 * lpu * (1.0 - lpu)) * (1.0 - 0.14 * lpu);
+      float lu = clamp(ay / max(lLen, 0.015), 0.03, 0.97);
+      float lArch = 4.0 * lu * (1.0 - lu);
+      float lSer = (detail >= 2) ? (0.5 - 0.5 * sin(lu * 20.0)) * 0.007 * lArch : 0.0;
+      float leaflet = max(abs(pq.z - 0.009 * lu * lu) - mix(0.0060, 0.0028, lu),
+                          max(abs((xSkew - lx0) * 0.84) - (0.024 * lArch - lSer), max(-ay, ay - lLen)));
+
+      float pinna = min(pinnaRib, leaflet);
+      frondD = smin(stipe, pinna, 0.012) * 0.48;
+      ft = mix(0.10, mix(0.42, 0.96, clamp(pu * 0.55 + lu * 0.45, 0.0, 1.0)), smoothstep(0.014, -0.003, pinna - stipe));
+    }
+    if (frondD < d) { d = frondD; tr = ft; }
+  }
+  trap = tr;
+  return d * scale;
+}
+
+// ============================================================================
+// 100% PURE-SDF ANIMATED ARPG ENTITIES (Hero, Enemies, Boss, Chests, Relics!)
+// ============================================================================
+
+// ---------- THE HERO: Arcane Relic Hunter + Flowing Cloak + Runic Greatsword + Slash Arc + Nova ----------
+vec2 sdHero(vec3 p, int detail, float t, out float trap) {
+  vec3 hp = p - uHeroPos.xyz;
+  float novaR = uHeroFX.y;
+  // Tight dynamic bounding sphere (1.85 m idle/walk -> expands only during slash/nova) + matId=0.0 proxy tag (ZERO ghost shadows!)
+  float heroR = (novaR > 0.1) ? (novaR + 0.45) : ((uHeroAnim.z > 0.01) ? 2.95 : 1.85);
+  float bSphere = length(hp - vec3(0.0, 1.25, 0.0)) - heroR;
+  vec2 res = vec2(bSphere, 0.0); // matId 0.0 = invisible bounding proxy -> NEVER casts shadow or AO!
+  trap = 0.20;
+  if (bSphere <= 0.30) {
+    if (detail < 0) {
+      // Fast shadow/AO proxy silhouette for Hero Knight (exact grounded human shadow!)
+      float dSh = sdCapsule(hp, vec3(0.0, 0.35, 0.0), vec3(0.0, 1.90, 0.0), 0.38);
+      return vec2(dSh, 7.0);
+    }
+    // Rotate into Hero local frame (+Z = forward, +X = right, +Y = up)
+    vec3 q = hp;
+    q.xz = rot2(-uHeroPos.w) * q.xz;
+
+    float phase = uHeroAnim.x;
+    float spd   = uHeroAnim.y;
+    float slT   = uHeroAnim.z;
+    float slDir = uHeroAnim.w;
+    float dashG = uHeroFX.x;
+    float hFlsh = uHeroFX.z;
+    float bob   = abs(sin(phase)) * 0.08 * spd + sin(t * 2.6) * 0.025 * (1.0 - spd);
+    q.y -= bob;
+    // Slight forward combat lean when running or dashing!
+    q.yz = rot2(spd * 0.14 + dashG * 0.26) * q.yz;
+
+    // 1. Sculpted Armored Legs (contoured greaves + knee guards!)
+    float legSw = sin(phase) * 0.38 * spd;
+    float legL = sdCapsule(q, vec3(-0.17, 0.90, 0.0), vec3(-0.19, 0.10,  legSw), 0.105);
+    float legR = sdCapsule(q, vec3( 0.17, 0.90, 0.0), vec3( 0.19, 0.10, -legSw), 0.105);
+    float knees = min(length(q - vec3(-0.18, 0.52, legSw * 0.45 + 0.07)) - 0.115,
+                      length(q - vec3( 0.18, 0.52, -legSw * 0.45 + 0.07)) - 0.115);
+
+    // 2. Dark-Fantasy Tapered V-Breastplate, Flared Battle-Tassets, Layered Crescent Pauldrons & Pointed Gothic Greathelm!
+    float ty = clamp((q.y - 0.92) / 0.72, 0.0, 1.0);
+    float torsoW = mix(0.20, 0.34, ty);
+    float torso = sdBox(q - vec3(0.0, 1.28, 0.03), vec3(torsoW, 0.34, mix(0.14, 0.21, ty))) - 0.05;
+    // Flared pleated battle-tassets around hips
+    float tasY = clamp((0.96 - q.y) / 0.42, 0.0, 1.0);
+    float tassets = max(abs(length(q.xz * vec2(0.88, 1.15)) - mix(0.25, 0.38, tasY)) - 0.045, max(0.54 - q.y, q.y - 0.98));
+    // Sculpted winged gothic pauldrons (sloped armor plates, not round balls!)
+    vec3 ppL = vec3(abs(q.x) - 0.42, q.y - 1.56, q.z);
+    ppL.xy = rot2(-0.42) * ppL.xy;
+    float pauld = max(sdBox(ppL, vec3(0.24, 0.11, 0.20)) - 0.035, -(length(ppL - vec3(0.0, -0.14, 0.0)) - 0.18));
+    // Pointed Medieval Hooded Greathelm (tapered crown + angled face-guard!)
+    vec3 hpH = q - vec3(0.0, 1.94, 0.02);
+    float head = smin(sdEllipsoid(hpH, vec3(0.18, 0.24, 0.21)),
+                      sdBox(hpH - vec3(0.0, -0.02, 0.08), vec3(0.14, 0.14, 0.14)) - 0.04, 0.05);
+    // Flowing tapered split-mantle cape with billowing fabric folds!
+    vec3 cp = q - vec3(0.0, 0.92, -0.22);
+    float cy = clamp((1.58 - q.y) / 1.40, 0.0, 1.0);
+    cp.z += cy * (0.26 + spd * 0.44 + dashG * 0.38) + sin(t * 7.2 - cy * 5.0 + q.x * 5.5) * (0.045 + 0.055 * spd) * cy;
+    cp.z += sin(q.x * 14.0) * 0.025 * cy; // Drape pleats!
+    float cloak = sdBox(cp, vec3(mix(0.26, 0.52, cy), 0.68, 0.032)) - 0.015;
+
+    float body = min(min(min(legL, legR), knees), min(smin(torso, head, 0.05), min(tassets, cloak)));
+    body = min(body, pauld);
+
+    // 3. Sculpted Golden Armor Filigree: Swept Helmet Plume Crest, Shoulder Trim, Gorget Collar & Belt!
+    float crest = sdBox(hpH - vec3(0.0, 0.20, -0.04), vec3(0.026, 0.14, 0.24)) - 0.01;
+    float gorget = sdTorusXZ(q - vec3(0.0, 1.66, 0.02), 0.22, 0.045);
+    float belt  = sdTorusXZ(q - vec3(0.0, 0.96, 0.0), 0.26, 0.048);
+    float gold  = min(crest, min(gorget, belt));
+
+    // 4. Articulated Sword Arm + Double-Fullered Runic Greatsword (swings smoothly on combo!)
+    float swAng = (slT > 0.001)
+      ? mix(-1.45 * slDir, 1.55 * slDir, smoothstep(0.0, 0.85, slT))
+      : (-0.52 + sin(t * 2.2) * 0.08);
+    vec3 swP = q - vec3(0.38, 1.32, 0.10);
+    swP.xz = rot2(swAng) * swP.xz;
+    swP.yz = rot2(slT > 0.001 ? 0.12 : 0.42) * swP.yz;
+    float armR = sdCapsule(q, vec3(0.38, 1.48, 0.0), vec3(0.38, 1.30, 0.10) + vec3(sin(swAng), 0.0, cos(swAng)) * 0.36, 0.09);
+    float armL = sdCapsule(q, vec3(-0.38, 1.48, 0.0), vec3(-0.42, 1.06, 0.12 - legSw * 0.4), 0.09);
+    body = min(body, min(armR, armL));
+    gold = min(gold, sdBox(swP - vec3(0.0, 0.0, 0.44), vec3(0.28, 0.042, 0.05))); // Swept winged crossguard!
+    gold = min(gold, length(swP - vec3(0.0, 0.0, 0.08)) - 0.065);                 // Golden pommel!
+    // Tapered glowing Runic Greatsword Blade + Glowing V-Visor Slit + Chest Rune Emblem!
+    float bLen = 1.65 + uHeroFX.w * 0.35;
+    float bz = clamp((swP.z - 0.46) / bLen, 0.0, 1.0);
+    float blade = max(abs(swP.y) - 0.024, max(abs(swP.x) - mix(0.10, 0.012, bz * bz), max(0.46 - swP.z, swP.z - (0.46 + bLen))));
+    float visor = sdBox(hpH - vec3(0.0, 0.02 - abs(hpH.x) * 0.22, 0.19), vec3(0.11, 0.024, 0.035));
+    float chestRune = sdOctahedron(q - vec3(0.0, 1.34, 0.22), 0.09);
+    float energy = min(blade, min(visor, chestRune));
+    float eTrap = 0.22 + uHeroFX.w * 0.18; // Cyan-gold hero runic energy
+
+    if (slT > 0.01 && slT < 0.96) {
+      // Sweeping 3D crescent shockwave arc trailing the greatsword!
+      vec3 ap = q - vec3(0.0, 1.30, 0.22);
+      float ar = length(ap.xz);
+      float arcBand = max(abs(ar - (2.15 + slT * 0.55)) - (0.38 * sin(slT * PI)), abs(ap.y) - 0.085);
+      // Clip crescent to forward 180\xB0 hemisphere cleanly with dot product!
+      float fwdMask = -(ap.z + 0.15);
+      float crescent = max(arcBand, fwdMask * 0.65);
+      energy = min(energy, crescent);
+    }
+
+    // Expanding 360\xB0 Golden Eclipse Nova Ring on Q!
+    if (novaR > 0.1) {
+      float ring = sdTorusXZ(hp - vec3(0.0, 0.75, 0.0), novaR, 0.22);
+      if (ring < energy) { energy = ring; eTrap = 0.55; }
+    }
+    // Spectral Dash Aura shield while dodging!
+    if (dashG > 0.05) {
+      float aura = abs(length(q - vec3(0.0, 1.15, 0.0)) - 1.05) - 0.04;
+      if (aura < energy) { energy = aura; eTrap = 0.18; }
+    }
+
+    res = vec2(body, 7.0);
+    float bTrap = mix(0.18, 0.96, clamp(hFlsh + dashG * 0.55, 0.0, 1.0));
+    trap = bTrap;
+    if (gold < res.x)   { res = vec2(gold, 3.0);   trap = 0.50; }
+    if (energy < res.x) { res = vec2(energy, 6.0); trap = eTrap; }
+  }
+  return res;
+}
+
+// ---------- ENEMY 1: Obsidian Rune Sentinel (Floating Armored Golem w/ Fractal Core & Shield Plates) ----------
+vec2 sdSentinel(vec3 p, vec4 meta, int detail, float t, out float trap) {
+  float sc = max(meta.y, 0.01);
+  vec3 q = p / sc;
+  q.xz = rot2(-meta.x) * q.xz;
+  q.y -= 1.35 + sin(t * 2.8 + meta.w) * 0.16;
+
+  // Spinning radiant crimson-amber fractal octahedron core!
+  vec3 cp = q;
+  cp.xz = rot2(t * 2.4 + meta.w) * cp.xz;
+  cp.xy = rot2(0.55) * cp.xy;
+  float core = sdOctahedron(cp, 0.52);
+
+  // Orbiting beveled obsidian armor plates + horned visor helmet!
+  vec3 ap = q;
+  ap.xz = rot2(sin(t * 1.4 + meta.w) * 0.25) * ap.xz;
+  float torso = max(sdBox(ap, vec3(0.62, 0.72, 0.46)) - 0.06, -(length(ap) - 0.56));
+  float shoulders = sdBox(vec3(abs(ap.x) - 0.86, ap.y - 0.22, ap.z), vec3(0.22, 0.44, 0.34)) - 0.04;
+  float crown = sdBox(vec3(abs(ap.x) - 0.28, ap.y - 1.05, ap.z - 0.06), vec3(0.10, 0.34, 0.12));
+  float armor = min(min(torso, shoulders), crown);
+  float trim  = sdTorusXZ(q - vec3(0.0, -0.78, 0.0), 0.62, 0.085);
+
+  // Telegraph (-1..0 = amber attack glow!) or Hit-Flash (0..+1 = hot white-red flash!)
+  float fl = meta.z;
+  vec2 res = vec2(armor * sc, 7.0);
+  trap = (fl > 0.05) ? mix(0.76, 0.98, fl) : ((fl < -0.05) ? mix(0.76, 0.92, -fl) : 0.74);
+  if (trim * sc < res.x) { res = vec2(trim * sc, 3.0); trap = 0.5; }
+  if (core * sc < res.x) { res = vec2(core * sc, 6.0); trap = (fl < -0.05) ? 0.62 : 0.84; }
+  return res;
+}
+
+// ---------- ENEMY 2: Eclipse Wraith (Twisted Hovering Fractal Shadow-Mage + Orbiting Plasma Wisps) ----------
+vec2 sdWraith(vec3 p, vec4 meta, int detail, float t, out float trap) {
+  float sc = max(meta.y, 0.01);
+  vec3 q = p / sc;
+  q.xz = rot2(-meta.x) * q.xz;
+  q.y -= 1.65 + sin(t * 3.4 + meta.w) * 0.22;
+
+  // Twisted spectral cloak cone with jagged crown horns
+  vec3 wq = q;
+  wq.xz = rot2(wq.y * 1.15 + sin(t * 2.5 + meta.w) * 0.35) * wq.xz;
+  float rBody = mix(0.14, 0.56, smoothstep(-1.1, 0.7, wq.y));
+  float body = max(length(wq.xz) - rBody, max(-wq.y - 1.15, wq.y - 0.85)) * 0.78;
+  float horns = sdCapsule(vec3(abs(q.x), q.y, q.z), vec3(0.24, 0.65, 0.0), vec3(0.55, 1.32, -0.10), 0.09);
+  body = smin(body, horns, 0.08);
+
+  // Twin orbiting magenta-violet arcane energy orbs + glowing core eye!
+  vec3 op = q;
+  op.xz = rot2(t * 3.8 + meta.w) * op.xz;
+  float orbs = length(vec3(abs(op.x) - 0.92, op.y - 0.15, op.z)) - 0.20;
+  float eye  = length(q - vec3(0.0, 0.42, 0.38)) - 0.22;
+  float energy = min(orbs, eye);
+
+  float fl = meta.z;
+  vec2 res = vec2(body * sc, 7.0);
+  trap = (fl > 0.05) ? mix(0.72, 0.98, fl) : 0.70;
+  if (energy * sc < res.x) { res = vec2(energy * sc, 6.0); trap = 0.88; }
+  return res;
+}
+
+// ---------- FINAL BOSS: EL GUARDI\xC1N DEL SELLO (5.5 m Fractal Eclipse Colossus + Spinning Astrolabe Halo!) ----------
+vec2 sdBossColossus(vec3 p, vec4 meta, int detail, float t, out float trap) {
+  float sc = max(meta.y, 0.01);
+  vec3 q = p / sc;
+  q.xz = rot2(-meta.x) * q.xz;
+  q.y -= 2.85 + sin(t * 1.9) * 0.22;
+
+  // Blazing cracked solar-eclipse core octahedron!
+  vec3 cp = q;
+  cp.xz = rot2(t * 1.4) * cp.xz;
+  cp.yz = rot2(t * 0.9) * cp.yz;
+  float core = sdOctahedron(cp, 1.15);
+
+  // Monumental obsidian-plate monolith torso + twin floating segmented gauntlet pillars!
+  float torso = max(sdBox(q, vec3(1.45, 1.75, 1.05)) - 0.12, -(length(q) - 1.18));
+  float crown = sdBox(vec3(abs(q.x) - 0.68, q.y - 2.35, q.z), vec3(0.24, 0.85, 0.28)) - 0.05;
+  float armSw = sin(t * 2.4 + meta.w) * 0.35;
+  float fists = sdBox(vec3(abs(q.x) - 2.35, q.y - (0.15 + armSw), q.z - 0.45), vec3(0.48, 1.15, 0.56)) - 0.08;
+  float armor = min(min(torso, crown), fists);
+
+  // Twin spinning ancient bronze Eclipse Astrolabe Rings behind/around the Boss!
+  vec3 r1 = q;
+  r1.xz = rot2(t * 0.85) * r1.xz;
+  r1.xy = rot2(0.65) * r1.xy;
+  float halo = sdTorusXZ(r1, 2.75, 0.18);
+  if (detail >= 1) {
+    vec3 r2 = q;
+    r2.xz = rot2(-t * 1.15) * r2.xz;
+    r2.yz = rot2(1.12) * r2.yz;
+    halo = min(halo, sdTorusXZ(r2, 3.35, 0.14));
+  }
+
+  float fl = meta.z;
+  vec2 res = vec2(armor * sc, 7.0);
+  trap = (fl > 0.05) ? mix(0.76, 0.98, fl) : ((fl < -0.05) ? mix(0.76, 0.94, -fl) : 0.74);
+  if (halo * sc < res.x) { res = vec2(halo * sc, 3.0); trap = 0.55; }
+  if (core * sc < res.x) { res = vec2(core * sc, 6.0); trap = (fl < -0.05) ? 0.65 : 0.58; }
+  return res;
+}
+
+// ---------- ARTICULATED 3D TREASURE CHEST (Swinging Lid + Gold Bands + Glowing Inner Hoard!) ----------
+vec2 sdTreasureChest(vec3 p, vec4 meta, int detail, float t, out float trap) {
+  vec3 q = p;
+  q.xz = rot2(-meta.x) * q.xz;
+  if (detail < 0) {
+    trap = 0.48;
+    return vec2(sdBox(q - vec3(0.0, 0.52, 0.0), vec3(0.80, 0.52, 0.54)), 7.0);
+  }
+
+  // Lower carved obsidian-oak chest base
+  float baseOut = sdBox(q - vec3(0.0, 0.42, 0.0), vec3(0.78, 0.42, 0.52)) - 0.03;
+  float baseIn  = sdBox(q - vec3(0.0, 0.62, 0.0), vec3(0.66, 0.34, 0.40));
+  float wood    = max(baseOut, -baseIn);
+
+  // Articulated arched lid pivoting cleanly on the rear hinge (0, 0.82, -0.48)!
+  vec3 lp = q - vec3(0.0, 0.82, -0.48);
+  lp.yz = rot2(-meta.y) * lp.yz; // meta.y = lid opening angle (0.0 closed -> 1.32 rad open!)
+  lp.z -= 0.48;
+  float lidBox = sdBox(lp - vec3(0.0, 0.16, 0.0), vec3(0.78, 0.20, 0.52)) - 0.04;
+  wood = min(wood, lidBox);
+
+  // Forged golden iron straps, corner brackets & front lock-clasp!
+  float straps = sdBox(vec3(abs(q.x) - 0.48, q.y - 0.42, q.z), vec3(0.08, 0.44, 0.56));
+  float lidStr = sdBox(vec3(abs(lp.x) - 0.48, lp.y - 0.16, lp.z), vec3(0.08, 0.23, 0.56));
+  float clasp  = sdBox(q - vec3(0.0, 0.72, 0.54), vec3(0.14, 0.18, 0.06));
+  float gold   = min(min(straps, lidStr), clasp);
+
+  // Radiant golden treasure pile strictly inside the hollow cavity (rises smoothly as lid swings open!)
+  float hoard = length(q - vec3(0.0, 0.46 + meta.y * 0.18, 0.0)) - (0.28 + meta.y * 0.10);
+  float seal  = sdOctahedron(q - vec3(0.0, 0.72, 0.56), 0.10);
+  float glow  = min(hoard, seal);
+
+  vec2 res = vec2(wood, 7.0);
+  trap = 0.48; // Rich dark ancient timber/obsidian chest body
+  if (gold < res.x) { res = vec2(gold, 3.0); trap = 0.55; }
+  if (glow < res.x) { res = vec2(glow, 6.0); trap = 0.56; } // Golden treasure glow!
+  return res;
+}
+
+// ---------- FLOATING GOLDEN ECLIPSE RELIC ARTIFACT ----------
+vec2 sdRelicArtifact(vec3 p, vec4 meta, float t, out float trap) {
+  vec3 q = p - vec3(0.0, 1.35 + sin(t * 3.0 + meta.y) * 0.22, 0.0);
+  vec3 rq = q;
+  rq.xz = rot2(t * 2.2 + meta.y) * rq.xz;
+  rq.xy = rot2(0.55) * rq.xy;
+  float gem = sdOctahedron(rq, 0.46);
+  vec3 trq = q;
+  trq.xz = rot2(-t * 1.6 + meta.y) * trq.xz;
+  trq.yz = rot2(0.75) * trq.yz;
+  float ring = sdTorusXZ(trq, 0.68, 0.055);
+  vec2 res = vec2(ring, 3.0);
+  trap = 0.60;
+  if (gem < res.x) { res = vec2(gem, 6.0); trap = 0.56; } // Blazing Solar-Gold Relic!
+  return res;
+}
+
+// ============================================================================
+// SANCTUARY ARCHITECTURE, BRIDGES, RUINED ARCHES & FRACTAL GROVES
+// ============================================================================
+
+// Exact Euclidean 2-Neighbor Bridge Steps along axis \`a\` (\`18.0 -> 23.5\`, \`1.60 -> 2.40 m\`)
+float sdBridgeStep(float a, float w, float y, float idx) {
+  float sa = 18.0 + idx * 1.15;
+  float sy = COURT_Y + (idx + 1.0) * 0.16;
+  return sdBox(vec3(w, y - (sy - 1.6), a - sa), vec3(3.35, 1.6, 0.62));
+}
+
+vec2 mapSanctuary(vec3 p, int detail, float t) {
+  float skipM = (detail == 0) ? 1.2 : 0.85;
+  float dBound = sdBox(p - vec3(0.0, 6.5, 0.0), vec3(47.0, 8.2, 47.0));
+  vec2 res = vec2(dBound, 0.0); // matId 0.0 = bounding proxy -> NEVER casts ghost shadow!
+  if (dBound <= skipM) {
+    float stone = 1e5;
+    float bronze = 1e5;
+    float energy = 1e5;
+
+    // 1. Central Octagonal Astral Courtyard (y = 1.60 m, R = 17.4 m)
+    vec2 ap = abs(p.xz);
+    float octR = max(max(ap.x, ap.y), (ap.x + ap.y) * 0.70710678);
+    float court = max(octR - 17.4, max(-p.y - 3.0, p.y - COURT_Y));
+    stone = min(stone, court);
+
+    // Central Astral Restoration Fountain & Glowing Seal Pedestal at (0, 1.60, 0)
+    float r0 = length(p.xz);
+    if (r0 < 16.5 && p.y < 5.5) {
+      bronze = min(bronze, sdTorusXZ(p - vec3(0.0, COURT_Y + 0.02, 0.0), 10.5, 0.16));
+      bronze = min(bronze, sdTorusXZ(p - vec3(0.0, COURT_Y + 0.02, 0.0), 5.2, 0.14));
+      stone  = min(stone, sdCylinderY(p - vec3(0.0, COURT_Y + 0.25, 0.0), 2.35, 0.28));
+      bronze = min(bronze, sdTorusXZ(p - vec3(0.0, COURT_Y + 0.56, 0.0), 2.15, 0.12));
+      vec3 cp = p - vec3(0.0, COURT_Y + 1.45 + sin(t * 2.2) * 0.12, 0.0);
+      cp.xz = rot2(t * 1.1) * cp.xz;
+      energy = min(energy, sdOctahedron(cp, 0.52));
+    }
+
+    // 2. Four Symmetrical Bridges (N/S/E/W) with Exact 2-Neighbor Euclidean Stairs!
+    float maj = max(ap.x, ap.y);
+    float minW = min(ap.x, ap.y);
+    if (minW < 4.8 && maj > 15.8 && maj < 26.8 && p.y < 5.2) {
+      float i0 = clamp(floor((maj - 18.0) / 1.15), 0.0, 4.0);
+      float i1 = min(i0 + 1.0, 4.0);
+      float st = min(sdBridgeStep(maj, minW, p.y, i0), sdBridgeStep(maj, minW, p.y, i1));
+      float deck = sdBox(vec3(minW, p.y - (COURT_Y - 1.6), maj - 17.4), vec3(3.35, 1.6, 1.4));
+      float topD = sdBox(vec3(minW, p.y - (ISLE_Y - 1.8), maj - 24.8), vec3(3.35, 1.8, 1.9));
+      float kerbY = mix(COURT_Y, ISLE_Y, clamp((maj - 17.8) / 5.8, 0.0, 1.0));
+      float kerb = sdBox(vec3(minW - 3.38, p.y - (kerbY - 0.55), maj - 21.2), vec3(0.32, 1.05, 5.2)) * 0.85;
+      stone = min(stone, min(min(st, kerb), min(deck, topD)));
+    }
+
+    // 3. Four Outer Sanctuary Isles (North Boss Altar R=12.4, East/West/South Isles R=10.6, y = 2.40 m)
+    float rN = length(p.xz - vec2(0.0, -34.0));
+    float rS = length(p.xz - vec2(0.0,  34.0));
+    float rE = length(p.xz - vec2( 34.0, 0.0));
+    float rW = length(p.xz - vec2(-34.0, 0.0));
+    float isles = min(
+      min(max(rN - 12.4, max(-p.y - 3.0, p.y - ISLE_Y)), max(rS - 10.4, max(-p.y - 3.0, p.y - ISLE_Y))),
+      min(max(rE - 10.6, max(-p.y - 3.0, p.y - ISLE_Y)), max(rW - 10.6, max(-p.y - 3.0, p.y - ISLE_Y)))
+    );
+    stone = min(stone, isles);
+
+    // 4. Ruined Gothic Colonnade & Arches at Courtyard Corners & Northern Eclipse Altar!
+    // 4a. Courtyard Corner Braziers + Ruined Pillars at (\xB113.5, \xB113.5)
+    vec3 cpP = vec3(ap.x - 13.5, p.y - COURT_Y, ap.y - 13.5);
+    float bC = length(cpP - vec3(0.0, 3.0, 0.0)) - 5.2;
+    if (bC < 1.2) {
+      stone  = min(stone, sdBox(cpP - vec3(0.0, 0.72, 0.0), vec3(0.75, 0.72, 0.75)));
+      bronze = min(bronze, sdTorusXZ(cpP - vec3(0.0, 1.62, 0.0), 0.58, 0.14));
+      energy = min(energy, length(cpP - vec3(0.0, 1.88, 0.0)) - 0.34);
+    }
+
+    // 4b. Monumental Northern Eclipse Boss Altar Colonnade (4 fluted pillars + exact CSG gothic portal arch!)
+    if (rN < 14.5 && p.y > ISLE_Y - 0.5 && p.y < 16.5) {
+      vec3 np = vec3(abs(p.x), p.y - ISLE_Y, p.z + 34.0);
+      // Outer and inner fluted columns flanking the Eclipse Altar
+      stone = min(stone, sdFlutedColumn(np - vec3(9.4, 0.0, -4.8), 0.78, 9.6, detail));
+      stone = min(stone, sdFlutedColumn(np - vec3(4.6, 0.0, -9.2), 0.84, 11.2, detail));
+      // Monumental Ruined Gothic Portal Arch framing the Giant Solar Eclipse directly behind the Boss!
+      vec3 archP = vec3(p.x, p.y - ISLE_Y, p.z + 43.2);
+      float wall = sdBox(archP - vec3(0.0, 5.8, 0.0), vec3(5.6, 5.8, 1.05));
+      float cut  = sdGothicArchZ(archP - vec3(0.0, 0.0, 0.0), 3.35, 5.2, 3.6, 1.8);
+      stone = min(stone, max(wall, -cut));
+      // Raised Altar Dais & Runic Bronze Eclipse Ring
+      stone  = min(stone, sdCylinderY(p - vec3(0.0, ISLE_Y + 0.28, -34.0), 6.2, 0.28));
+      bronze = min(bronze, sdTorusXZ(p - vec3(0.0, ISLE_Y + 0.58, -34.0), 5.8, 0.16));
+    }
+
+    // 4c. East & West Ruined Monolith Pillars (framing the Treasury & Fractal Garden)
+    if (min(rE, rW) < 12.5 && p.y > ISLE_Y - 0.5 && p.y < 13.5) {
+      vec3 ewP = vec3(ap.x - 34.0, p.y - ISLE_Y, ap.y);
+      stone = min(stone, sdFlutedColumn(ewP - vec3(5.2, 0.0, 5.8), 0.74, 7.6, detail));
+      stone = min(stone, sdFlutedColumn(ewP - vec3(-2.4, 0.0, 7.2), 0.68, 5.8, detail));
+    }
+
+    res = vec2(stone, 2.0);
+    res = opU(res, vec2(bronze, 3.0));
+    res = opU(res, vec2(energy, 6.0));
+  }
+  return res;
+}
+
+// ---------- UNIFIED NEAREST-INSTANCE FRACTAL GROVES (Center-Skip + Squared Pre-Cull + mat=0.0 Proxies!) ----------
+vec2 mapFractalFlora(vec3 p, int detail, float t, float curMin, out float trap) {
+  float dBound = sdBox(p - vec3(0.0, 4.4, 0.0), vec3(43.5, 5.2, 43.5));
+  vec2 res = vec2(dBound, 0.0); // matId 0.0 = bounding proxy!
+  trap = 0.5;
+  float r2 = dot(p.xz, p.xz);
+  // Zero fractal flora exist inside central courtyard r < 11.2 m (nearest edge is at r = 12.1 m)!
+  if (r2 < 125.0) {
+    res = vec2(max(0.15, 11.8 - sqrt(r2)), 0.0);
+  } else if (dBound <= min(0.45, max(curMin + 0.05, 0.08))) {
+    vec3 sp = vec3(abs(p.x), p.y, abs(p.z));
+    float trK = 0.5, trC = 0.5, trF = 0.5;
+    float evalLim = min(0.22, max(curMin + 0.02, 0.04));
+    float pad = max(curMin, 0.35) + 0.25;
+
+    // 1. Nearest 7-Iter Golden-Angle KIFS Crystal-Tree (squared pre-cull skips sqrt for far trees!)
+    float bK = 1e5; vec4 bestK = vec4(0.0, 0.0, 0.0, 2.55);
+    vec3 k0 = sp - vec3(14.2, COURT_Y + 0.05,  6.2); vec3 kv0 = k0 - vec3(0.0, 2.0, 0.0); float kr0 = 3.35 + pad;
+    if (dot(kv0, kv0) < kr0 * kr0) { bK = length(kv0) - 3.35; bestK = vec4(k0, 2.55); }
+    vec3 k1 = vec3(p.x + 38.5, p.y - (ISLE_Y + 0.05), abs(p.z) - 4.8); vec3 kv1 = k1 - vec3(0.0, 2.2, 0.0); float kr1 = 3.75 + pad;
+    if (dot(kv1, kv1) < kr1 * kr1) { float b = length(kv1) - 3.75; if (b < bK) { bK = b; bestK = vec4(k1, 2.85); } }
+    vec3 k2 = vec3(abs(p.x) - 10.2, p.y - (ISLE_Y + 0.05), p.z + 29.0); vec3 kv2 = k2 - vec3(0.0, 2.0, 0.0); float kr2 = 3.35 + pad;
+    if (dot(kv2, kv2) < kr2 * kr2) { float b = length(kv2) - 3.35; if (b < bK) { bK = b; bestK = vec4(k2, 2.55); } }
+    vec2 rKifs = (bK <= evalLim) ? vec2(sdKifsCrystalTree(bestK.xyz, bestK.w, detail, t, trK), 4.0) : vec2(bK, 0.0);
+
+    // 2. Nearest Pierced 3D Fractal Rose-Chalice Colony
+    float bC = 1e5; vec4 bestC = vec4(0.0, 0.0, 0.0, 2.05);
+    vec3 c0 = sp - vec3( 8.2, COURT_Y + 0.05, 14.2); vec3 cv0 = c0 - vec3(0.0, 1.3, 0.0); float cr0 = 2.65 + pad;
+    if (dot(cv0, cv0) < cr0 * cr0) { bC = length(cv0) - 2.65; bestC = vec4(c0, 2.05); }
+    vec3 c1 = vec3(abs(p.x) - 39.2, p.y - (ISLE_Y + 0.05), p.z); vec3 cv1 = c1 - vec3(0.0, 1.4, 0.0); float cr1 = 2.85 + pad;
+    if (dot(cv1, cv1) < cr1 * cr1) { float b = length(cv1) - 2.85; if (b < bC) { bC = b; bestC = vec4(c1, 2.20); } }
+    vec3 c2 = vec3(abs(p.x) - 7.8, p.y - (ISLE_Y + 0.05), p.z - 39.0); vec3 cv2 = c2 - vec3(0.0, 1.2, 0.0); float cr2 = 2.45 + pad;
+    if (dot(cv2, cv2) < cr2 * cr2) { float b = length(cv2) - 2.45; if (b < bC) { bC = b; bestC = vec4(c2, 1.85); } }
+    vec2 rChalice = (bC <= evalLim) ? vec2(sdPiercedChalice(bestC.xyz, bestC.w, detail, trC), 5.0) : vec2(bC, 0.0);
+
+    // 3. Nearest 3-Level Pre-Skewed Fractal Sea-Fern Cluster
+    float bF = 1e5; vec4 bestF = vec4(0.0, 0.0, 0.0, 2.10);
+    vec3 f0 = sp - vec3( 5.4,  0.15, 17.8); vec3 fv0 = f0 - vec3(0.0, 2.2, 0.0); float fr0 = 2.95 + pad;
+    if (dot(fv0, fv0) < fr0 * fr0) { bF = length(fv0) - 2.95; bestF = vec4(f0, 2.10); }
+    vec3 f1 = sp - vec3(17.8,  0.15,  5.4); vec3 fv1 = f1 - vec3(0.0, 2.2, 0.0); float fr1 = 2.95 + pad;
+    if (dot(fv1, fv1) < fr1 * fr1) { float b = length(fv1) - 2.95; if (b < bF) { bF = b; bestF = vec4(f1, 2.10); } }
+    vec3 f2 = vec3(p.x + 30.0, p.y - (ISLE_Y + 0.05), abs(p.z) - 8.2); vec3 fv2 = f2 - vec3(0.0, 2.3, 0.0); float fr2 = 3.10 + pad;
+    if (dot(fv2, fv2) < fr2 * fr2) { float b = length(fv2) - 3.10; if (b < bF) { bF = b; bestF = vec4(f2, 2.20); } }
+    vec2 rFern = (bF <= evalLim) ? vec2(sdFractalFern(bestF.xyz, bestF.w, detail, t, trF), 8.0) : vec2(bF, 0.0);
+
+    res = rKifs;
+    trap = trK;
+    if (rChalice.x < res.x) { res = rChalice; trap = trC; }
+    if (rFern.x    < res.x) { res = rFern;    trap = trF; }
+  }
+  return res;
+}
+
+// ---------- UNIFIED NEAREST-INSTANCE DYNAMIC ARPG ENTITIES (curMin-Gated, mat=0.0 Proxies!) ----------
+vec2 mapDynamicARPG(vec3 p, int detail, float t, float curMin, out float trap) {
+  float dDynBox = sdBox(p - vec3(0.0, 4.4, 0.0), vec3(42.5, 5.2, 42.5));
+  vec2 res = vec2(dDynBox, 0.0); // matId 0.0 = bounding proxy!
+  trap = 0.2;
+  if (dDynBox <= min(0.55, max(curMin + 0.05, 0.08))) {
+    float trH = 0.2;
+    res = sdHero(p, detail, t, trH);
+    trap = trH;
+    float bestCur = min(curMin, res.x);
+    float evalLim = min(0.30, max(bestCur + 0.02, 0.04));
+    float cullPad = max(bestCur, 0.35) + 0.35;
+
+    // 1. Nearest Active Enemy (L-inf pre-cull skips sqrt for far enemies; proxy mat=0.0!)
+    float bS = 1e5, bW = 1e5, bB = 1e5;
+    vec3 pS = vec3(0.0), pW = vec3(0.0), pB = vec3(0.0);
+    vec4 mS = vec4(0.0), mW = vec4(0.0), mB = vec4(0.0);
+    for (int i = ZERO; i < 6; i++) {
+      vec4 ep = uEnemies[i];
+      if (ep.w > 0.5) {
+        vec3 rel = p - ep.xyz;
+        if (ep.w < 1.5) {
+          if (max(abs(rel.x), abs(rel.z)) < 1.95 + cullPad) {
+            float b = length(rel - vec3(0.0, 1.4, 0.0)) - 1.95;
+            if (b < bS) { bS = b; pS = rel; mS = uEnemyAnim[i]; }
+          }
+        } else if (ep.w < 2.5) {
+          if (max(abs(rel.x), abs(rel.z)) < 1.95 + cullPad) {
+            float b = length(rel - vec3(0.0, 1.7, 0.0)) - 1.95;
+            if (b < bW) { bW = b; pW = rel; mW = uEnemyAnim[i]; }
+          }
+        } else {
+          if (max(abs(rel.x), abs(rel.z)) < 4.25 + cullPad) {
+            float b = length(rel - vec3(0.0, 2.9, 0.0)) - 4.25;
+            if (b < bB) { bB = b; pB = rel; mB = uEnemyAnim[i]; }
+          }
+        }
+      }
+    }
+    if (bS <= evalLim) {
+      float tr; vec2 dS = sdSentinel(pS, mS, detail, t, tr);
+      if (dS.x < res.x) { res = dS; trap = tr; }
+    } else if (bS < res.x) { res = vec2(bS, 0.0); }
+
+    if (bW <= evalLim) {
+      float tr; vec2 dW = sdWraith(pW, mW, detail, t, tr);
+      if (dW.x < res.x) { res = dW; trap = tr; }
+    } else if (bW < res.x) { res = vec2(bW, 0.0); }
+
+    if (bB <= min(0.40, max(bestCur + 0.02, 0.06))) {
+      float tr; vec2 dB = sdBossColossus(pB, mB, detail, t, tr);
+      if (dB.x < res.x) { res = dB; trap = tr; }
+    } else if (bB < res.x) { res = vec2(bB, 0.0); }
+
+    // 2. Nearest Treasure Chest or Floating Golden Relic (L-inf pre-cull; proxy mat=0.0!)
+    float bCh = 1e5, bRl = 1e5;
+    vec3 pCh = vec3(0.0), pRl = vec3(0.0);
+    vec4 mCh = vec4(0.0), mRl = vec4(0.0);
+    for (int i = ZERO; i < 8; i++) {
+      vec4 lp = uLoot[i];
+      if (lp.w > 0.5) {
+        vec3 rel = p - lp.xyz;
+        if (lp.w < 2.5) {
+          if (max(abs(rel.x), abs(rel.z)) < 1.35 + cullPad) {
+            float b = length(rel - vec3(0.0, 0.72, 0.0)) - 1.35;
+            if (b < bCh) { bCh = b; pCh = rel; mCh = uLootAnim[i]; }
+          }
+        } else {
+          if (max(abs(rel.x), abs(rel.z)) < 1.05 + cullPad) {
+            float b = length(rel - vec3(0.0, 1.35, 0.0)) - 1.05;
+            if (b < bRl) { bRl = b; pRl = rel; mRl = uLootAnim[i]; }
+          }
+        }
+      }
+    }
+    if (bCh <= min(0.25, evalLim)) {
+      float tr; vec2 dCh = sdTreasureChest(pCh, mCh, detail, t, tr);
+      if (dCh.x < res.x) { res = dCh; trap = tr; }
+    } else if (bCh < res.x) { res = vec2(bCh, 0.0); }
+
+    if (bRl <= min(0.25, evalLim)) {
+      float tr; vec2 dRl = sdRelicArtifact(pRl, mRl, t, tr);
+      if (dRl.x < res.x) { res = dRl; trap = tr; }
+    } else if (bRl < res.x) { res = vec2(bRl, 0.0); }
+
+    // 3. Active Combat Projectiles (skipped completely on 95% of frames when uHasProj == 0!)
+    if (uHasProj > 0) {
+      for (int i = ZERO; i < 6; i++) {
+        vec4 pp = uProj[i];
+        if (pp.w > 0.5) {
+          vec3 rel = p - pp.xyz;
+          float r = uProjDir[i].w;
+          float dp;
+          float pTrap;
+          if (pp.w < 1.5) {
+            vec3 fw = uProjDir[i].xyz;
+            vec3 rt = normalize(vec3(-fw.z, 0.0, fw.x) + vec3(1e-4, 0.0, 0.0));
+            vec3 lp = vec3(dot(rel, rt), rel.y, dot(rel, fw));
+            float arch = lp.z + lp.x * lp.x * 0.42;
+            dp = max(abs(lp.y) - 0.14, max(abs(arch) - 0.22, abs(lp.x) - r));
+            pTrap = 0.25;
+          } else {
+            dp = length(rel) - r;
+            pTrap = (pp.w > 2.5) ? 0.62 : 0.88;
+          }
+          if (dp < res.x) { res = vec2(dp, 6.0); trap = pTrap; }
+        }
+      }
+    }
+  }
+  return res;
+}
+
+// ============================================================================
+// COMPLETE UNIFIED ARPG WORLD SDF (Single-Exit, 100% Continuous, 120 FPS Tuned!)
+// ============================================================================
+vec2 mapWorld(vec3 p, int detail, float t) {
+  float trF = 0.5, trD = 0.5;
+  vec2 res = mapSanctuary(p, detail, t);
+  float winTrap = 0.5;
+
+  vec2 dFlora = mapFractalFlora(p, detail, t, res.x, trF);
+  if (dFlora.x < res.x) { res = dFlora; winTrap = trF; }
+
+  vec2 dDyn = mapDynamicARPG(p, detail, t, res.x, trD);
+  if (dDyn.x < res.x) { res = dDyn; winTrap = trD; }
+
+  // 360\xB0 Volcanic Obsidian Canyon Cliffs & Pool Floor
+  // Exact zero-noise analytical bound inside Sanctuary (rad < 42.5 m above water -> floor is <= -1.6 m!) & above canyon peaks (y > 86 m)!
+  float r2 = dot(p.xz, p.xz);
+  float dTer;
+  if (r2 < 1806.25 && p.y > 0.02) {
+    dTer = min(p.y + 1.6, 46.0 - sqrt(r2)) * 0.55;
+  } else if (p.y > 86.0) {
+    dTer = (p.y - 82.0) * 0.55;
+  } else {
+    float hTer = calderaHeight(p.xz, detail);
+    float hDiff = p.y - hTer;
+    float lip = mix(0.28, 0.52, smoothstep(4.0, 26.0, hDiff));
+    dTer = hDiff * lip;
+  }
+  if (dTer < res.x) {
+    res = vec2(dTer, 1.0);
+    winTrap = 0.5;
+  }
+
+  gTrap = winTrap;
+  return res;
+}
+`;var q=`#version 300 es
+// ============================================================================
+// gbuffer.frag.glsl \u2014 Pass 1P (1/4 Prepass) / 1A (Primary) / 0A (HD Mirror)
+// ONLY 1 single mapWorld() call-site -> compiles fast on ANGLE/D3D11 FXC!
+// Output RGBA32F: (hitT, hitMat, stepsNorm, gTrap_or_waterDepth)
+// ============================================================================
+
+precision highp float;
+
+in vec2 vUv;
+out vec4 outPosMat;
+
+uniform sampler2D uAuxTex;
+uniform vec2  uResolution;
+uniform float uTime;
+uniform vec3  uCamPos;
+uniform vec3  uCamRight;
+uniform vec3  uCamUp;
+uniform vec3  uCamFwd;
+uniform float uTanHalfFov;
+uniform vec2  uJitter;
+uniform int   uDetail;
+uniform int   uQuality;
+uniform int   uMirrorPass; // 0 = Primary (w/ prepass), 1 = HD Masked Mirror, 2 = 1/4 Conservative Cone Prepass
+
+#define ZERO (min(uQuality, 0))
+
+// @INCLUDE_COMMON
+// @INCLUDE_ECLIPSE_SDF
+
+void main() {
+  vec2 pix = gl_FragCoord.xy + uJitter;
+  vec2 ndc = (pix / uResolution) * 2.0 - 1.0;
+  float aspect = uResolution.x / max(uResolution.y, 1.0);
+  vec3 rd = normalize(uCamFwd + uCamRight * (ndc.x * aspect * uTanHalfFov) + uCamUp * (ndc.y * uTanHalfFov));
+  vec3 ro = uCamPos;
+
+  int effDetail = (uMirrorPass == 2)
+    ? 0
+    : ((uMirrorPass == 1) ? (uQuality >= 3 ? 1 : 0) : uDetail);
+  int baseSteps = (uDetail == 2) ? 108 : ((uDetail == 1) ? 92 : 76);
+  int maxSteps = (uMirrorPass == 2)
+    ? 64
+    : ((uMirrorPass == 1)
+      ? (uQuality >= 3 ? 64 : 52)
+      : ((uQuality == 0) ? max(68, baseSteps - 24) : ((uQuality == 1) ? max(82, baseSteps - 12) : baseSteps)));
+  float epsScale = (uMirrorPass == 1) ? 0.0030 : 0.0018;
+  float coneK = (uMirrorPass == 2) ? ((2.0 * uTanHalfFov / max(uResolution.y, 1.0)) * 1.38) : 0.0;
+
+  float tStart = 0.25;
+  float tWater = 1e6;
+  if (uMirrorPass != 1) {
+    if (rd.y < -0.0005 && ro.y > WATER_Y + 0.02) {
+      tWater = (WATER_Y - ro.y) / rd.y;
+    }
+    if (uMirrorPass == 0) {
+      ivec2 preMax = textureSize(uAuxTex, 0) - ivec2(1);
+      ivec2 pc = ivec2(floor(gl_FragCoord.xy * 0.25 - 0.5));
+      float t00 = texelFetch(uAuxTex, clamp(pc,               ivec2(0), preMax), 0).r;
+      float t10 = texelFetch(uAuxTex, clamp(pc + ivec2(1, 0), ivec2(0), preMax), 0).r;
+      float t01 = texelFetch(uAuxTex, clamp(pc + ivec2(0, 1), ivec2(0), preMax), 0).r;
+      float t11 = texelFetch(uAuxTex, clamp(pc + ivec2(1, 1), ivec2(0), preMax), 0).r;
+      float tMin = min(min(t00, t10), min(t01, t11));
+      if (tMin >= min(tWater, 599.0)) {
+        maxSteps = 0; // Zero-cost open sky & unobstructed water skip without duplicating calderaHeight()!
+      } else {
+        tStart = max(0.25, min(tMin - max(0.18, tMin * 0.009), tWater - 0.15));
+      }
+    }
+  } else {
+    if (rd.y <= 0.0005) {
+      outPosMat = vec4(600.0, 0.0, 0.0, 0.0);
+      return;
+    }
+    vec2 pUv = vec2(vUv.x, 1.0 - vUv.y);
+    float wMask = step(8.5, textureLod(uAuxTex, pUv, 0.0).g)
+                + step(8.5, textureLod(uAuxTex, clamp(pUv + vec2( 0.008,  0.0), vec2(0.001), vec2(0.999)), 0.0).g)
+                + step(8.5, textureLod(uAuxTex, clamp(pUv + vec2(-0.008,  0.0), vec2(0.001), vec2(0.999)), 0.0).g)
+                + step(8.5, textureLod(uAuxTex, clamp(pUv + vec2( 0.0,  0.012), vec2(0.001), vec2(0.999)), 0.0).g)
+                + step(8.5, textureLod(uAuxTex, clamp(pUv + vec2( 0.0, -0.012), vec2(0.001), vec2(0.999)), 0.0).g);
+    if (wMask < 0.5) {
+      outPosMat = vec4(600.0, 0.0, 0.0, 0.0);
+      return;
+    }
+    tStart = max(0.25, (WATER_Y + 0.08 - ro.y) / rd.y);
+  }
+
+  float maxT = (uMirrorPass == 1)
+    ? 240.0
+    : ((uMirrorPass == 2) ? min(tWater * 1.08 + 2.0, 600.0) : min(tWater, 600.0));
+  float t = tStart;
+  float prevT = t;
+  float prevH = 1.0;
+  float hitT = (uMirrorPass == 2) ? 0.25 : maxT;
+  float hitMat = 0.0;
+  float hitTrap = 0.5;
+  bool preClear = false;
+  int steps = 0;
+
+  for (int i = ZERO; i < 112; i++) {
+    if (i >= maxSteps) break;
+    steps = i + 1;
+    vec3 p = ro + rd * t;
+    if (uMirrorPass == 2) {
+      if (p.y > 92.0 && rd.y > coneK) { hitT = 600.0; preClear = true; break; }
+    } else if (p.y > 88.0 && rd.y >= 0.0) {
+      break;
+    }
+    int stepDetail = (effDetail >= 2 && t > 44.0) ? 1 : effDetail;
+    vec2 h = mapWorld(p, stepDetail, uTime);
+    if (uMirrorPass == 2) {
+      if (h.x < max(coneK * t, 0.02)) {
+        hitT = prevT;
+        hitMat = 1.0;
+        break;
+      }
+    } else {
+      float adScale = (uMirrorPass == 1) ? 0.0024 : mix(0.00055, epsScale, smoothstep(2.5, 14.0, t));
+      float eps = max(adScale * t, 0.0006);
+      if (h.x < eps && h.y > 0.5) {
+        if (h.x < 0.0 && prevH > 0.0) {
+          hitT = mix(prevT, t, clamp(prevH / max(prevH - h.x, 1e-4), 0.0, 1.0));
+        } else {
+          hitT = t;
+        }
+        hitMat = h.y;
+        hitTrap = gTrap;
+        break;
+      }
+    }
+    prevT = t;
+    prevH = h.x;
+    // Terrain step cap ONLY on real terrain (mat 1.0, NEVER on mat 0.0 bounding proxies!)
+    float stepD = (h.y > 0.5 && h.y < 1.5 && h.x < 6.5) ? min(h.x, max(0.48, 0.044 * t)) : max(h.x, 0.02);
+    t += stepD;
+    if (t >= maxT) {
+      if (uMirrorPass == 2) { hitT = maxT; preClear = true; }
+      break;
+    }
+  }
+
+  if (uMirrorPass == 2) {
+    if (!preClear && hitMat < 0.5) hitT = prevT;
+    outPosMat = vec4(max(0.25, hitT), 0.0, 0.0, 0.0);
+    return;
+  }
+
+  float stepsNorm = clamp(float(steps) / float(max(maxSteps, 1)), 0.0, 1.0);
+  float extra = hitTrap;
+  if (uMirrorPass == 0 && hitMat < 0.5 && tWater < 560.0) {
+    hitT = tWater;
+    hitMat = 9.0; // Calm obsidian mirror temple pool!
+    vec3 pW = ro + rd * tWater;
+    extra = max(0.05, WATER_Y - calderaHeight(pW.xz, 0));
+  } else if (hitMat < 0.5) {
+    hitT = 600.0;
+  }
+
+  outPosMat = vec4(hitT, hitMat, stepsNorm, extra);
+}
+`;var U=`#version 300 es
+// ============================================================================
+// normal_ao.frag.glsl \u2014 Pass 1B-N (Full-Res Normals w/ exact flat-deck skip)
+//                       Pass 1B-S (Half-Res 3-Tap AO + Soft Shadow via detail=-1)
+//                       Pass 0B   (Mirror Normals + 2-Tap AO)
+// ONLY 1 single mapWorld() call-site in ONE unified loop -> fast FXC compile!
+// ============================================================================
+
+precision highp float;
+
+in vec2 vUv;
+out vec4 outNormAO;
+
+uniform sampler2D uPosMat;
+uniform sampler2D uAuxNorm; // Used in uMirrorPass == 2 (Half-Res Shadow+AO) to reuse full-res normal!
+uniform vec2  uResolution;
+uniform float uTime;
+uniform vec3  uCamPos;
+uniform vec3  uCamRight;
+uniform vec3  uCamUp;
+uniform vec3  uCamFwd;
+uniform float uTanHalfFov;
+uniform vec2  uJitter;
+uniform int   uDetail;
+uniform int   uQuality;
+uniform int   uMirrorPass; // 0 = Full-Res Normals, 1 = Mirror Normal+AO, 2 = Half-Res AO+Shadow
+
+#define ZERO (min(uQuality, 0))
+
+// @INCLUDE_COMMON
+// @INCLUDE_ECLIPSE_SDF
+
+vec2 octEncode(vec3 n) {
+  n /= (abs(n.x) + abs(n.y) + abs(n.z) + 1e-6);
+  if (n.z < 0.0) {
+    vec2 s = vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+    n.xy = (1.0 - abs(n.yx)) * s;
+  }
+  return n.xy;
+}
+
+vec3 octDecode(vec2 f) {
+  vec3 n = vec3(f.x, f.y, 1.0 - abs(f.x) - abs(f.y));
+  if (n.z < 0.0) {
+    vec2 s = vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+    n.xy = (1.0 - abs(n.yx)) * s;
+  }
+  return normalize(n);
+}
+
+void main() {
+  ivec2 px;
+  vec2 fullRes;
+  if (uMirrorPass == 2) {
+    ivec2 posSz = textureSize(uPosMat, 0);
+    fullRes = vec2(posSz);
+    px = min(ivec2(gl_FragCoord.xy) * 2, posSz - ivec2(1));
+  } else {
+    px = ivec2(gl_FragCoord.xy);
+    fullRes = uResolution;
+  }
+
+  vec4 pm = texelFetch(uPosMat, px, 0);
+  float hitT = pm.r;
+  float hitMat = pm.g;
+
+  if (hitMat < 0.5 || hitMat > 8.5) {
+    outNormAO = (uMirrorPass == 2) ? vec4(1.0, 1.0, hitT, 1.0) : vec4(0.0, 0.0, 1.0, 1.0);
+    return;
+  }
+
+  vec2 pix = (vec2(px) + vec2(0.5)) + uJitter;
+  vec2 ndc = (pix / fullRes) * 2.0 - 1.0;
+  float aspect = fullRes.x / max(fullRes.y, 1.0);
+  vec3 rd = normalize(uCamFwd + uCamRight * (ndc.x * aspect * uTanHalfFov) + uCamUp * (ndc.y * uTanHalfFov));
+  vec3 p = uCamPos + rd * hitT;
+
+  // PASS 1B-N (uMirrorPass == 0): Exact analytical normal short-circuit for flat sanctuary decks!
+  // Zero approximation \u2014 flat horizontal tops of Courtyard (y=1.60) & Isles (y=2.40) have exact N=(0,1,0)!
+  if (uMirrorPass == 0 && hitMat > 1.5 && hitMat < 2.5) {
+    vec2 ap = abs(p.xz);
+    float octR = max(max(ap.x, ap.y), (ap.x + ap.y) * 0.70710678);
+    float r0 = length(p.xz);
+    bool flatCourt = (abs(p.y - COURT_Y) < 0.012) && (octR < 17.05) && (r0 > 2.65)
+                  && (max(abs(ap.x - 13.5), abs(ap.y - 13.5)) > 1.05);
+    float rN = length(p.xz - vec2(0.0, -34.0));
+    float rS = length(p.xz - vec2(0.0,  34.0));
+    float rE = length(p.xz - vec2( 34.0, 0.0));
+    float rW = length(p.xz - vec2(-34.0, 0.0));
+    bool flatIsle = (abs(p.y - ISLE_Y) < 0.012) && (
+      (rS < 10.05) ||
+      (rN < 12.0 && rN > 6.55 && p.z > -38.0) ||
+      (min(rE, rW) < 10.2 && ap.y < 4.5)
+    );
+    if (flatCourt || flatIsle) {
+      outNormAO = vec4(octEncode(vec3(0.0, 1.0, 0.0)), 1.0, 1.0);
+      return;
+    }
+  }
+
+  float nEps = (hitMat < 1.5)
+    ? clamp(0.0038 * hitT, 0.012, 0.85)
+    : clamp(mix(0.00065, 0.0017, smoothstep(2.5, 14.0, hitT)) * hitT, 0.0009, 0.14);
+  bool isOrganic = (hitMat > 3.5 && hitMat < 5.5) || (hitMat > 7.5);
+  float aoScale = isOrganic ? mix(0.30, 1.0, smoothstep(3.0, 18.0, hitT)) : 1.0;
+
+  int effDetail = (uMirrorPass == 1) ? (uQuality >= 3 ? 1 : 0) : uDetail;
+  int normDetail = effDetail;
+  if (hitMat > 1.5 && hitMat < 2.5 && p.y < 2.85) normDetail = 0;
+  else if (isOrganic && hitT > 26.0) normDetail = min(effDetail, 1);
+  else if (hitMat < 1.5 && hitT > 80.0) normDetail = min(effDetail, 1);
+
+  int normTaps = (uMirrorPass == 2) ? 0 : 4;
+  int aoTaps   = (uMirrorPass == 0) ? 0
+               : ((uMirrorPass == 1) ? (uQuality >= 2 ? 2 : 0) : ((hitMat < 1.5 && hitT > 55.0) ? 0 : 3));
+  int shSteps  = (uMirrorPass == 2) ? (uQuality >= 3 ? 11 : (uQuality == 2 ? 8 : (uQuality == 1 ? 7 : 5))) : 0;
+  if (uMirrorPass == 2) {
+    if (hitT > 92.0) shSteps = 0;
+    else if (hitT > 55.0) shSteps = min(shSteps, 5);
+  }
+  int totalIter = normTaps + aoTaps + shSteps;
+
+  vec3 grad = vec3(0.0);
+  vec3 N = (uMirrorPass == 2) ? octDecode(texelFetch(uAuxNorm, px, 0).rg) : vec3(0.0, 1.0, 0.0);
+  float ao = 0.0;
+  float sca = 1.0;
+  float sh = 1.0;
+  float shT = 0.30;
+
+  for (int i = ZERO; i < 16; i++) {
+    if (i >= totalIter) break;
+    vec3 sampleP;
+    vec3 e = vec3(0.0);
+    float aoH = 0.0;
+    int phase = (i < normTaps) ? 0 : ((i < normTaps + aoTaps) ? 1 : 2);
+    // AO and Soft Shadows use ultra-fast solid proxy hulls (detail = -1) while Normals keep full Maestra detail!
+    int tapDetail = (phase == 0) ? normDetail : -1;
+
+    if (phase == 0) {
+      e = 0.57735027 * (2.0 * vec3((((i + 3) >> 1) & 1), ((i >> 1) & 1), (i & 1)) - 1.0);
+      sampleP = p + e * nEps;
+    } else if (phase == 1) {
+      if (i == normTaps && normTaps > 0) N = normalize(grad + vec3(1e-6));
+      int k = i - normTaps;
+      aoH = (0.09 + 0.24 * float(k * k)) * aoScale;
+      sampleP = p + N * aoH;
+    } else {
+      if (i == normTaps + aoTaps) {
+        if (dot(N, SUN_DIR) <= -0.03) { sh = 0.0; break; }
+      }
+      if (sh <= 0.002 || shT >= 36.0) break;
+      sampleP = p + N * 0.14 + SUN_DIR * shT;
+      if (sampleP.y > 15.2 && dot(sampleP.xz, sampleP.xz) < 2025.0) break;
+    }
+
+    vec2 hd = mapWorld(sampleP, tapDetail, uTime);
+    float d = hd.x;
+
+    if (phase == 0) {
+      grad += e * d;
+    } else if (phase == 1) {
+      if (hd.y > 0.5) ao += max(0.0, aoH - d) * sca;
+      sca *= 0.62;
+    } else {
+      if (hd.y > 0.5) {
+        if (d < 0.002) {
+          sh = 0.0;
+        } else {
+          sh = min(sh, 7.5 * d / max(shT, 0.10));
+        }
+      }
+      shT += clamp(d, 0.10, 6.2);
+    }
+  }
+
+  if (uMirrorPass == 0) {
+    N = normalize(grad + vec3(1e-6));
+    outNormAO = vec4(octEncode(N), 1.0, 1.0);
+  } else if (uMirrorPass == 1) {
+    if (aoTaps == 0) N = normalize(grad + vec3(1e-6));
+    float rawAO = (aoTaps == 0) ? 0.90 : clamp(1.0 - 1.65 * ao, 0.16, 1.0);
+    float mSh = smoothstep(-0.08, 0.42, dot(N, SUN_DIR)) * 0.85;
+    outNormAO = vec4(octEncode(N), mSh, rawAO);
+  } else {
+    float rawAO = (aoTaps == 0) ? 0.90 : clamp(1.0 - (1.38 / max(aoScale, 0.42)) * ao, 0.16, 1.0);
+    float distFade = smoothstep(68.0, 92.0, hitT);
+    float farSh = smoothstep(-0.08, 0.42, dot(N, SUN_DIR)) * 0.72;
+    float finalAO = mix(rawAO, 0.90, distFade);
+    float finalSh = mix(clamp(sh, 0.0, 1.0), farSh, distFade);
+    // Pack (shadow, ao, hitT, 1.0) so shade.frag performs single-fetch depth-aware bilateral upsample!
+    outNormAO = vec4(finalSh, finalAO, hitT, 1.0);
+  }
+}
+`;var W=`#version 300 es
+// ============================================================================
+// shade.frag.glsl \u2014 Pass 1C: Deep Chiaroscuro Eclipse PBR + Orbit-Trap Fractals
+//                   + HD 5-Tap Obsidian Water Mirror + Continuous Volumetric Halos
+// ZERO calls to mapWorld() -> compiles in ~0.2 s!
+// ============================================================================
+
+precision highp float;
+
+in vec2 vUv;
+out vec4 outColor;
+
+uniform sampler2D uPosMat;
+uniform sampler2D uNormAO;
+uniform sampler2D uMirrorColor;
+uniform sampler2D uShAO;
+uniform vec2  uResolution;
+uniform vec2  uMirrorTexel;
+uniform float uTime;
+uniform vec3  uCamPos;
+uniform vec3  uCamRight;
+uniform vec3  uCamUp;
+uniform vec3  uCamFwd;
+uniform float uTanHalfFov;
+uniform vec2  uJitter;
+uniform int   uDetail;
+uniform int   uQuality;
+uniform int   uMirrorPass;
+uniform int   uViewMode;
+
+// Dynamic ARPG Lights & FX Uniforms
+uniform vec4 uHeroPos;
+uniform vec4 uHeroFX;        // x = dashGlow, y = novaRadius, z = hitFlash, w = bladeTier
+uniform vec4 uAimPos;        // xyz = mouse ground aim point, w = showAim (0/1)
+uniform vec4 uLoot[8];       // xyz = pos, w = type (1=closed chest, 2=open, 3=relic)
+uniform vec4 uProj[6];       // xyz = pos, w = type (1=hero wave, 2=enemy orb, 3=boss orb)
+uniform vec4 uBossLight;     // xyz = boss core pos, w = intensity (0=asleep .. 1=awake)
+
+#define ZERO (min(uQuality, 0))
+
+// @INCLUDE_COMMON
+
+vec3 octDecode(vec2 f) {
+  vec3 n = vec3(f.x, f.y, 1.0 - abs(f.x) - abs(f.y));
+  if (n.z < 0.0) {
+    vec2 s = vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+    n.xy = (1.0 - abs(n.yx)) * s;
+  }
+  return normalize(n);
+}
+
+// ---------- Analytic GGX + Subsurface Scattering PBR ----------
+float D_GGX(float NoH, float a) {
+  float a2 = a * a;
+  float d = (NoH * NoH) * (a2 - 1.0) + 1.0;
+  return a2 / max(PI * d * d, 1e-5);
+}
+
+float G_Smith(float NoV, float NoL, float r) {
+  float k = (r + 1.0);
+  k = (k * k) * 0.125;
+  return (NoV / max(NoV * (1.0 - k) + k, 1e-4)) * (NoL / max(NoL * (1.0 - k) + k, 1e-4));
+}
+
+vec3 F_Schlick(float cosT, vec3 F0) {
+  float om = clamp(1.0 - cosT, 0.0, 1.0);
+  float om2 = om * om;
+  return F0 + (1.0 - F0) * (om2 * om2 * om);
+}
+
+vec3 evalPBRDirect(vec3 N, vec3 V, vec3 L, vec3 Lcol, vec3 albedo, float rough, float metal, float sss, vec3 sssTint) {
+  float NoL = max(dot(N, L), 0.0);
+  float NoV = max(dot(N, V), 0.002);
+  vec3 H = normalize(V + L);
+  float NoH = max(dot(N, H), 0.0);
+  float VoH = clamp(dot(V, H), 0.0, 1.0);
+
+  vec3 F0 = mix(vec3(0.04), albedo, metal);
+  vec3 F = F_Schlick(VoH, F0);
+  float a = max(rough * rough, 0.025);
+  vec3 spec = (D_GGX(NoH, a) * G_Smith(NoV, NoL, rough) * F) / max(4.0 * NoV * NoL, 0.001);
+  vec3 kD = (1.0 - F) * (1.0 - metal);
+  vec3 col = (kD * albedo / PI + spec) * Lcol * NoL;
+
+  if (sss > 0.001) {
+    float wrap = max(0.0, (dot(N, L) + 0.55) / 1.55);
+    float back = pow(clamp(dot(V, -L + N * 0.45), 0.0, 1.0), 2.5);
+    col += (albedo * wrap * 0.28 + sssTint * back * 0.52) * Lcol * sss;
+  }
+  return col;
+}
+
+// ---------- Surface Material & Direct/Point Lighting ----------
+vec3 shadeSurface(vec3 p, vec3 N, vec3 V, float t, float matId, float shadow, float ao, float trap, bool isMirror) {
+  vec3 albedo = vec3(0.20);
+  float rough = 0.62;
+  float metal = 0.0;
+  float sss = 0.0;
+  vec3 sssTint = vec3(0.2, 0.9, 0.8);
+  vec3 emissive = vec3(0.0);
+  float microFade = 1.0 - smoothstep(22.0, 125.0, t);
+
+  if (matId < 1.5) {
+    // MAT 1: Dark Mysterious Volcanic Obsidian Canyon Cliffs (ZERO polygonal yellow Voronoi net!)
+    float strata = fbm2(vec2(p.x * 0.045 + p.z * 0.045, p.y * 0.16), (t > 75.0 || isMirror) ? 2 : 3);
+    float grain  = vnoise2(p.xz * 0.55 + p.y * 0.38);
+    vec3 obsidian = mix(vec3(0.012, 0.018, 0.036), vec3(0.048, 0.066, 0.098), strata * 0.65 + grain * 0.35);
+    float moss = smoothstep(0.68, 0.92, N.y + (strata - 0.5) * 0.24);
+    albedo = mix(obsidian, vec3(0.032, 0.105, 0.102), moss * 0.48);
+    rough = mix(0.78, 0.56, moss);
+    // Subtle localized molten gold fissures ONLY along the low northern Eclipse rift (zero full-canyon grid!)
+    if (p.y < 5.5 && p.z < -44.0 && abs(p.x) < 26.0) {
+      float rift = exp(-pow(p.x * 0.065, 2.0)) * smoothstep(5.5, 0.8, p.y);
+      float cr = voronoiCrack(p.xz * 0.24 + vec2(0.0, p.y * 0.18));
+      float vein = (1.0 - smoothstep(0.008, 0.045, cr)) * rift;
+      emissive += vec3(3.6, 1.35, 0.22) * vein * 0.85;
+    }
+  } else if (matId < 2.5) {
+    // MAT 2: Carved Sanctuary Stone \u2014 Smooth Triplanar Masonry + Pure 2D (p.x, p.z) Courtyard Flagstones!
+    float flatW = smoothstep(0.55, 0.80, abs(N.y));
+    float zW    = smoothstep(0.30, 0.70, abs(N.z) / max(abs(N.x) + abs(N.z), 1e-4));
+    float byW = 0.5;
+    float wallMortar = 0.0;
+    if (flatW < 0.99) {
+      float rowY  = floor(p.y * 1.15);
+      byW   = fract(p.y * 1.15);
+      float bxZ   = fract(p.x * 0.52 + rowY * 0.5);
+      float bxX   = fract(p.z * 0.52 + rowY * 0.5);
+      float mZ = clamp((1.0 - smoothstep(0.022, 0.056, min(bxZ, 1.0 - bxZ))) + (1.0 - smoothstep(0.028, 0.068, min(byW, 1.0 - byW))), 0.0, 1.0);
+      float mX = clamp((1.0 - smoothstep(0.022, 0.056, min(bxX, 1.0 - bxX))) + (1.0 - smoothstep(0.028, 0.068, min(byW, 1.0 - byW))), 0.0, 1.0);
+      wallMortar = mix(mX, mZ, zW);
+    }
+
+    float pxF = fract(p.x * 0.48);
+    float pzF = fract(p.z * 0.48);
+    float floorMortar = clamp((1.0 - smoothstep(0.020, 0.052, min(pxF, 1.0 - pxF))) + (1.0 - smoothstep(0.020, 0.052, min(pzF, 1.0 - pzF))), 0.0, 1.0);
+    float mortar = mix(wallMortar, floorMortar, flatW) * microFade * (uDetail >= 1 ? 0.52 : 0.26);
+
+    float macro = fbm2(vec2(p.x * 0.07 + p.z * 0.07, p.y * 0.05), (t > 45.0 || isMirror) ? 2 : 3);
+    float grain = (flatW > 0.99)
+      ? vnoise2(p.xz * 2.0)
+      : mix(mix(vnoise2(vec2(p.z * 2.0, p.y * 2.0)), vnoise2(vec2(p.x * 2.0, p.y * 2.0)), zW), vnoise2(p.xz * 2.0), flatW);
+    // Rich dark obsidian-slate sanctuary flagstones (reads crisply with true cinema blacks once double-gamma is removed!)
+    vec3 slate = mix(vec3(0.058, 0.075, 0.108), vec3(0.168, 0.198, 0.238), macro * 0.65 + grain * 0.35);
+    slate *= (1.0 - mortar * 0.52);
+
+    // Subtle weathered emerald-teal moss near edges & glowing etched gold astrolabe lines on courtyard floor!
+    float moss = smoothstep(0.66, 0.92, N.y + (macro - 0.5) * 0.25);
+    albedo = mix(slate, vec3(0.028, 0.105, 0.098), moss * 0.45);
+    rough = mix(clamp(0.46 + mortar * 0.26 - grain * 0.14, 0.24, 0.86), 0.70, moss * 0.45);
+
+    if (microFade > 0.04 && !isMirror && uDetail >= 1) {
+      float bevY = (smoothstep(0.08, 0.0, byW) - smoothstep(0.92, 1.0, byW)) * (1.0 - flatW);
+      float bevX = (smoothstep(0.07, 0.0, pxF) - smoothstep(0.93, 1.0, pxF)) * flatW;
+      float bevZ = (smoothstep(0.07, 0.0, pzF) - smoothstep(0.93, 1.0, pzF)) * flatW;
+      N = normalize(N + vec3((grain - 0.5) * 0.11 + bevX * 0.08, bevY * 0.09, (grain - 0.5) * 0.10 + bevZ * 0.08) * microFade);
+    }
+
+    // Subtle glowing gold-cyan runic compass inlay on the courtyard floor (strictly >= 0, ZERO red-black negative speckles!)
+    if (flatW > 0.5 && p.y > 1.4 && p.y < 2.65) {
+      float rC = length(p.xz);
+      float runeRing = exp(-pow((rC - 13.8) * 14.0, 2.0)) * (0.58 + 0.42 * sin(atan(p.z, p.x) * 16.0));
+      float bossRing = exp(-pow((length(p.xz - vec2(0.0, -34.0)) - 7.8) * 11.0, 2.0));
+      emissive += vec3(0.18, 1.35, 1.55) * runeRing * 0.32;
+      emissive += vec3(2.85, 1.15, 0.28) * bossRing * (0.28 + 0.55 * uBossLight.w);
+      // Clean subtle targeting reticle under mouse cursor during active ARPG gameplay!
+      if (uAimPos.w > 0.5 && !isMirror) {
+        float da = length(p.xz - uAimPos.xz);
+        float aRing = exp(-pow((da - 0.78) * 14.0, 2.0)) + exp(-da * da * 24.0) * 0.6;
+        emissive += vec3(0.35, 2.40, 2.65) * aRing * 0.65;
+      }
+      // Hero's expanding 360\xB0 Nova ground rune wave!
+      if (uHeroFX.y > 0.1) {
+        float dn = abs(length(p.xz - uHeroPos.xz) - uHeroFX.y);
+        emissive += vec3(3.6, 2.2, 0.65) * exp(-dn * dn * 4.5) * 0.85;
+      }
+    }
+  } else if (matId < 3.5) {
+    // MAT 3: Patinated Ancient Gold & Runic Bronze
+    float pat = fbm2(vec2(p.x * 0.28 + p.z * 0.28, p.y * 0.26), 2);
+    albedo = mix(vec3(0.76, 0.54, 0.20), vec3(0.16, 0.36, 0.32), smoothstep(0.55, 0.86, pat) * 0.42);
+    metal = 0.92;
+    rough = mix(0.20, 0.42, pat);
+  } else if (matId < 4.5) {
+    // MAT 4: 7-Iter Golden-Angle KIFS Crystal-Tree \u2014 TRUE ORBIT-TRAP PBR!
+    float macroFade = 1.0 - smoothstep(10.0, 34.0, t);
+    float cPore = 0.5 + 0.5 * dot(sin(p * 34.0), cos(p.yzx * 34.0));
+    float tr = clamp(trap, 0.0, 1.0);
+    vec3 rootCol = vec3(0.015, 0.048, 0.068);
+    vec3 midCol  = vec3(0.048, 0.34, 0.32);
+    vec3 budCol  = vec3(0.72, 0.62, 0.22);
+    albedo = mix(rootCol, midCol, smoothstep(0.05, 0.58, tr));
+    albedo = mix(albedo, budCol, smoothstep(0.60, 0.96, tr) * (0.65 + 0.35 * cPore));
+    rough = mix(0.68, 0.24, tr);
+    sss = 0.88;
+    sssTint = vec3(0.32, 1.15, 0.85);
+    if (macroFade > 0.02 && !isMirror && uDetail >= 1) {
+      vec3 g3 = cos(p * 36.0) * cos(p.yzx * 36.0) - sin(p.zxy * 36.0) * sin(p * 36.0);
+      N = normalize(N + g3 * 0.11 * macroFade);
+    }
+    float rim = pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0), 2.3);
+    float pulse = 0.86 + 0.14 * sin(uTime * 2.2 + p.x * 0.5 + tr * 3.0);
+    float tipGlow = smoothstep(0.68, 0.99, tr) * 0.65 + rim * smoothstep(0.35, 0.90, tr) * 0.65;
+    emissive = mix(vec3(0.12, 1.85, 1.75), vec3(2.85, 1.85, 0.45), smoothstep(0.65, 0.98, tr)) * tipGlow * pulse * 0.24;
+  } else if (matId < 5.5) {
+    // MAT 5: Pierced 3D Fractal Rose-Chalice \u2014 TRUE ORBIT-TRAP PBR!
+    float macroFade = 1.0 - smoothstep(10.0, 34.0, t);
+    float microPore = 0.5 + 0.5 * dot(sin(p * 54.0), cos(p.zxy * 54.0));
+    float tr = clamp(trap, 0.0, 1.0);
+    float expA = smoothstep(0.20, 0.76, ao);
+    vec3 deepPlum = vec3(0.048, 0.010, 0.088);
+    vec3 rubyBody = vec3(0.42, 0.055, 0.24);
+    vec3 amberRim = vec3(0.76, 0.26, 0.44);
+    float rmp = clamp(tr * 0.74 + expA * 0.26, 0.0, 1.0);
+    albedo = mix(deepPlum, rubyBody, smoothstep(0.08, 0.58, rmp));
+    albedo = mix(albedo, amberRim, smoothstep(0.56, 0.96, rmp)) * (0.88 + 0.20 * microPore);
+    rough = mix(0.66, 0.26, rmp);
+    sss = 0.94;
+    sssTint = vec3(1.30, 0.30, 0.72);
+    if (macroFade > 0.02 && !isMirror && uDetail >= 1) {
+      vec3 gS = cos(p * 38.0) * cos(p.yzx * 38.0) - sin(p.zxy * 38.0) * sin(p * 38.0);
+      N = normalize(N + gS * 0.11 * macroFade);
+    }
+    float rim = pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0), 2.3);
+    float glowMask = smoothstep(0.66, 0.99, tr) * 0.62 + rim * smoothstep(0.32, 0.90, tr) * 0.70;
+    emissive = vec3(2.25, 0.38, 1.35) * glowMask * 0.22;
+  } else if (matId < 6.5) {
+    // MAT 6: Radiant ARPG Energy \u2014 driven cleanly by gTrap:
+    //   0.15..0.45 = Hero Cyan-Aqua-Gold Runic Greatsword / Slash Arc / Wave / Fountain Crystal
+    //   0.48..0.68 = Blazing Solar-Gold Relics / Chest Hoard / Nova / Boss Core / Braziers
+    //   0.75..1.00 = Enemy Crimson-Magenta Arcane Cores & Plasma Orbs
+    float rim = pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0), 1.8);
+    float pulse = 0.88 + 0.12 * sin(uTime * 4.5 + p.y * 1.2);
+    vec3 eCol;
+    if (trap < 0.46) {
+      vec3 heroBase = mix(vec3(0.25, 3.6, 4.4), vec3(1.8, 4.4, 3.8), clamp((trap - 0.18) * 3.5, 0.0, 1.0));
+      eCol = mix(heroBase, vec3(4.5, 6.8, 7.2), 1.0 - rim);
+    } else if (trap < 0.72) {
+      eCol = mix(vec3(4.2, 2.2, 0.35), vec3(7.4, 5.2, 1.8), 1.0 - rim);
+    } else {
+      eCol = mix(vec3(4.4, 0.45, 2.2), vec3(7.2, 2.2, 3.8), 1.0 - rim);
+    }
+    albedo = vec3(0.05, 0.08, 0.12);
+    rough = 0.08;
+    emissive = eCol * pulse;
+  } else if (matId < 7.5) {
+    // MAT 7: Dynamic ARPG Bodies (Hero Armor/Cloak, Chest Timber, Enemy Obsidian Armor, Hit-Flash/Telegraph!)
+    float grain = vnoise2(p.xz * 3.2 + p.y * 2.6);
+    if (trap < 0.36) {
+      // Hero: Midnight Indigo Arcane Cloak + Polished Obsidian Plate Armor!
+      albedo = mix(vec3(0.045, 0.085, 0.165), vec3(0.11, 0.16, 0.25), grain * 0.55 + N.y * 0.35);
+      metal = 0.42;
+      rough = mix(0.32, 0.56, grain);
+    } else if (trap < 0.64) {
+      // Treasure Chest: Carved Ancient Dark Mahogany / Obsidian-Wood
+      float woodGrain = sin(p.x * 24.0 + p.z * 24.0 + grain * 4.0) * 0.5 + 0.5;
+      albedo = mix(vec3(0.10, 0.048, 0.025), vec3(0.24, 0.125, 0.062), woodGrain);
+      rough = 0.52;
+    } else if (trap < 0.85) {
+      // Enemies & Boss: Weathered Charcoal-Crimson Ruined Golem Obsidian
+      albedo = mix(vec3(0.055, 0.042, 0.068), vec3(0.16, 0.09, 0.14), grain);
+      metal = 0.55;
+      rough = 0.36;
+    } else {
+      // Combat Hit-Flash / Attack Telegraph Glow!
+      albedo = vec3(0.45, 0.20, 0.12);
+      rough = 0.25;
+      emissive = (trap > 0.95) ? vec3(5.2, 3.8, 2.8) : vec3(3.8, 1.4, 0.25);
+    }
+  } else {
+    // MAT 8: 3-Level Pre-Skewed Hierarchical Fractal Sea-Ferns \u2014 TRUE ORBIT-TRAP PBR!
+    float macroFade = 1.0 - smoothstep(10.0, 34.0, t);
+    float cell = 0.5 + 0.5 * dot(sin(p * 48.0), cos(p.yzx * 48.0));
+    float tr = clamp(trap, 0.0, 1.0);
+    vec3 darkStipe = vec3(0.016, 0.068, 0.052);
+    vec3 jadeFrond = vec3(0.045, 0.34, 0.22);
+    vec3 lacyMint  = vec3(0.24, 0.72, 0.44);
+    albedo = mix(darkStipe, jadeFrond, smoothstep(0.10, 0.55, tr));
+    albedo = mix(albedo, lacyMint, smoothstep(0.50, 0.92, tr)) * (0.88 + 0.20 * cell);
+    rough = mix(0.42, 0.20, tr);
+    sss = 0.96;
+    sssTint = vec3(0.24, 1.35, 0.72);
+    if (macroFade > 0.02 && !isMirror && uDetail >= 1) {
+      N = normalize(N + cos(p * 42.0) * cos(p.yzx * 42.0) * 0.08 * macroFade);
+    }
+    float rim = pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0), 2.1);
+    float edgeGlow = rim * smoothstep(0.30, 0.88, tr) * 0.82 + smoothstep(0.68, 0.98, tr) * 0.28;
+    emissive = vec3(0.12, 1.80, 1.05) * edgeGlow * 0.26;
+  }
+
+  // 1. 3-Point Cinema Lighting:
+  //    (a) Primary 3/4 Front-West Shadow-Casting Key Light (sculpts Hero, Boss, Chests & Ruins!)
+  //    (b) Secondary Northern Solar Eclipse Rim / Backlight (attenuated SSS so fractal flora keep deep jewel contrast!)
+  //    (c) Cold Midnight Indigo Sky Irradiance (deep cool shadow fill!)
+  vec3 col = evalPBRDirect(N, V, SUN_DIR, SUN_COLOR * shadow, albedo, rough, metal, sss * 0.55, sssTint);
+  float rimW = 0.25 + 0.75 * pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0), 1.8);
+  col += evalPBRDirect(N, V, ECLIPSE_DIR, ECLIPSE_COLOR * (0.18 + 0.52 * ao) * rimW, albedo, rough, metal, sss * 0.22, sssTint);
+  col += (1.0 - metal) * albedo * eclipseIrradiance(N) * ao;
+
+  // Environmental specular reflection from Eclipse sky
+  vec3 R = reflect(-V, N);
+  float NoV = clamp(dot(N, V), 0.002, 1.0);
+  vec3 F0 = mix(vec3(0.04), albedo, metal);
+  float om = 1.0 - NoV; float om2 = om * om;
+  vec3 F = F0 + (max(vec3(1.0 - rough), F0) - F0) * (om2 * om2 * om);
+  vec3 envRefl = mix(vec3(0.006, 0.014, 0.032), vec3(0.058, 0.054, 0.062), clamp(R.y, 0.0, 1.0));
+  col += envRefl * F * ao * mix(0.85, 0.22, rough);
+
+  // 2. Sanctuary Braziers & Shrine Point Lights (6 lights)
+  if (abs(p.x) < 52.0 && abs(p.z) < 52.0 && p.y < 32.0) {
+    int nL = (isMirror && uQuality == 0) ? 3 : 6;
+    for (int i = ZERO; i < 6; i++) {
+      if (i >= nL) break;
+      vec4 lp = getSanctuaryLightPos(i, uTime);
+      vec3 toL = lp.xyz - p;
+      float d2 = dot(toL, toL);
+      if (d2 < lp.w * lp.w) {
+        float d = sqrt(d2);
+        float att = clamp(1.0 - d / lp.w, 0.0, 1.0);
+        att = (att * att) / (1.0 + d2 * 0.065);
+        col += evalPBRDirect(N, V, toL / max(d, 0.001), getSanctuaryLightCol(i, uTime) * att, albedo, rough, metal, sss, sssTint);
+      }
+    }
+    // Dynamic Hero Runic Blade / Dash / Nova Light!
+    vec3 toH = (uHeroPos.xyz + vec3(0.0, 1.45, 0.0)) - p;
+    float d2H = dot(toH, toH);
+    float rH = 9.5 + uHeroFX.x * 5.0 + uHeroFX.y * 0.8;
+    if (d2H < rH * rH) {
+      float d = sqrt(d2H);
+      float att = clamp(1.0 - d / rH, 0.0, 1.0);
+      att = (att * att) / (1.0 + d2H * 0.08);
+      vec3 hLcol = mix(vec3(0.45, 2.2, 2.6), vec3(3.4, 2.1, 0.65), clamp(uHeroFX.w * 0.5 + step(0.1, uHeroFX.y) * 0.7, 0.0, 1.0));
+      col += evalPBRDirect(N, V, toH / max(d, 0.001), hLcol * att * (0.85 + uHeroFX.x * 0.8), albedo, rough, metal, sss, sssTint);
+    }
+    // Dynamic Boss Solar Core Light!
+    if (uBossLight.w > 0.05) {
+      vec3 toB = uBossLight.xyz - p;
+      float d2B = dot(toB, toB);
+      if (d2B < 22.0 * 22.0) {
+        float d = sqrt(d2B);
+        float att = clamp(1.0 - d / 22.0, 0.0, 1.0);
+        att = (att * att) / (1.0 + d2B * 0.05);
+        col += evalPBRDirect(N, V, toB / max(d, 0.001), vec3(3.8, 1.35, 0.35) * uBossLight.w * att, albedo, rough, metal, sss, sssTint);
+      }
+    }
+  }
+
+  return col + emissive;
+}
+
+// ---------- Continuous Volumetric Halos (tEval = min(tProj, maxT) -> ZERO black cutouts!) & Floating Embers ----------
+vec3 evalAtmosphericFX(vec3 ro, vec3 rd, float maxT, bool fullFX) {
+  vec3 addCol = vec3(0.0);
+
+  // 1. Sanctuary Beacon & Brazier Volumetric Halos (tight, crisp jewel-like glow \u2014 ZERO milky haze clouds!)
+  for (int i = ZERO; i < 6; i++) {
+    vec4 lp = getSanctuaryLightPos(i, uTime);
+    float tProj = dot(lp.xyz - ro, rd);
+    if (tProj < 0.2) continue;
+    float tEval = min(tProj, maxT);
+    vec3 q = ro + rd * tEval - lp.xyz;
+    float q2 = dot(q, q);
+    float maxQ2 = (i == 1) ? 10.0 : 3.2;
+    if (q2 > maxQ2) continue;
+    float spread = (i == 1) ? 2.4 : 1.1;
+    float depthVis = 0.22 + 0.78 * smoothstep(-spread, spread, maxT - tProj);
+    float halo = exp(-q2 * (i == 1 ? 0.45 : 1.35)) * smoothstep(maxQ2, maxQ2 * 0.14, q2) * depthVis;
+    addCol += getSanctuaryLightCol(i, uTime) * halo * 0.055;
+  }
+
+  // 2. Treasure Chest & Floating Golden Relic Beams (ZERO foggy cloud around opened chests!)
+  for (int i = ZERO; i < 8; i++) {
+    vec4 lp = uLoot[i];
+    if (lp.w < 0.5 || (lp.w > 1.5 && lp.w < 2.5)) continue; // No fog halo on already-opened chests!
+    vec3 lc = lp.xyz + vec3(0.0, lp.w > 2.5 ? 1.35 : 0.85, 0.0);
+    float tProj = dot(lc - ro, rd);
+    if (tProj < 0.2) continue;
+    float tEval = min(tProj, maxT);
+    vec3 q = ro + rd * tEval - lc;
+    float q2 = dot(q, q);
+    if (q2 < 3.6) {
+      float depthVis = 0.20 + 0.80 * smoothstep(-1.0, 1.0, maxT - tProj);
+      float halo = exp(-q2 * 1.55) * smoothstep(3.6, 0.4, q2) * depthVis;
+      float beam = (lp.w > 2.5) ? exp(-dot(q.xz, q.xz) * 14.0) * smoothstep(0.0, 0.9, q.y + 0.3) * exp(-max(q.y, 0.0) * 0.55) * depthVis * 0.28 : 0.0;
+      vec3 lCol = (lp.w > 2.5) ? vec3(3.2, 2.0, 0.42) : vec3(2.4, 1.45, 0.32);
+      addCol += lCol * (halo * 0.065 + beam * 0.35);
+    }
+  }
+
+  // 3. Active Combat Projectile Glows
+  for (int i = ZERO; i < 6; i++) {
+    vec4 pp = uProj[i];
+    if (pp.w < 0.5) continue;
+    float tProj = dot(pp.xyz - ro, rd);
+    if (tProj < 0.2) continue;
+    float tEval = min(tProj, maxT);
+    vec3 q = ro + rd * tEval - pp.xyz;
+    float q2 = dot(q, q);
+    if (q2 < 6.0) {
+      float depthVis = 0.35 + 0.65 * smoothstep(-1.2, 1.2, maxT - tProj);
+      vec3 pCol = (pp.w < 1.5) ? vec3(0.35, 3.0, 3.6) : ((pp.w > 2.5) ? vec3(4.0, 1.6, 0.35) : vec3(3.8, 0.45, 2.4));
+      addCol += pCol * exp(-q2 * 1.1) * smoothstep(6.0, 0.5, q2) * depthVis * 0.28;
+    }
+  }
+
+  // 4. Persistent World-Space 3D Rising Embers & Astral Sparks (analytical ray-to-point \u2014 ZERO shell-slicing pop/flicker!)
+  if (fullFX && uQuality >= 1 && rd.y < 0.45) {
+    int nEmbers = (uQuality >= 3) ? 12 : ((uDetail >= 2) ? 8 : 6);
+    for (int k = ZERO; k < 12; k++) {
+      if (k >= nEmbers) break;
+      int src = k - (k / 6) * 6;
+      vec4 lp = getSanctuaryLightPos(src, 0.0);
+      float fk = float(k);
+      float h1 = fract(fk * 0.3713 + 0.17);
+      float h2 = fract(fk * 0.6180 + 0.43);
+      float h3 = fract(fk * 0.8291 + 0.71);
+      float life = fract(uTime * (0.055 + 0.022 * h1) + h2);
+      float fade = smoothstep(0.0, 0.16, life) * smoothstep(1.0, 0.70, life);
+      float ang  = uTime * (0.55 + 0.35 * h3) + fk * 2.39996;
+      float rad  = 0.22 + life * (0.75 + 0.85 * h1);
+      vec3 ep    = lp.xyz + vec3(cos(ang) * rad, life * (3.8 + 2.2 * h3) - 0.12, sin(ang) * rad);
+      float tProj = dot(ep - ro, rd);
+      if (tProj > 1.2 && tProj < maxT - 0.08) {
+        vec3 q = ro + rd * tProj - ep;
+        float q2 = dot(q, q);
+        float r = 0.040 + 0.0014 * tProj; // Consistent ~2.5-3.5 px world spark -> zero subpixel blinking!
+        float r2 = r * r;
+        if (q2 < r2 * 4.5) {
+          float core = exp(-q2 / (r2 * 0.42)) * smoothstep(r2 * 4.5, r2 * 0.25, q2);
+          float occl = smoothstep(0.0, 0.35, maxT - tProj);
+          vec3 eCol = (src == 0 || src == 5) ? vec3(0.45, 2.30, 2.40) : vec3(3.20, 1.55, 0.35);
+          addCol += eCol * core * fade * occl * 0.58;
+        }
+      }
+    }
+  }
+
+  return addCol;
+}
+
+void main() {
+  ivec2 px = ivec2(gl_FragCoord.xy);
+  vec4 pm = texelFetch(uPosMat, px, 0);
+  float hitT = pm.r;
+  float hitMat = pm.g;
+  float stepsNorm = pm.b;
+  float extra = pm.a;
+
+  vec2 pix = gl_FragCoord.xy + uJitter;
+  vec2 ndc = (pix / uResolution) * 2.0 - 1.0;
+  float aspect = uResolution.x / max(uResolution.y, 1.0);
+  vec3 rd = normalize(uCamFwd + uCamRight * (ndc.x * aspect * uTanHalfFov) + uCamUp * (ndc.y * uTanHalfFov));
+  vec3 ro = uCamPos;
+  vec3 pWorld = ro + rd * hitT;
+
+  vec3 color = vec3(0.0);
+  vec3 visNormal = vec3(0.0, 1.0, 0.0);
+
+  if (hitMat > 0.5 && hitMat < 8.5) {
+    vec4 na = texelFetch(uNormAO, px, 0);
+    vec3 N = octDecode(na.rg);
+    visNormal = N;
+    float shVal = na.b;
+    float aoVal = na.a;
+    if (uMirrorPass == 0) {
+      // Depth-aware 4-tap bilateral upsample of half-res Shadow + SDF AO (zero edge bleed across silhouettes!)
+      vec2 hc = gl_FragCoord.xy * 0.5 - 0.5;
+      ivec2 h0 = ivec2(floor(hc));
+      vec2 bf = clamp(hc - vec2(h0), 0.0, 1.0);
+      ivec2 hMax = textureSize(uShAO, 0) - ivec2(1);
+      vec4 s00 = texelFetch(uShAO, clamp(h0,               ivec2(0), hMax), 0);
+      vec4 s10 = texelFetch(uShAO, clamp(h0 + ivec2(1, 0), ivec2(0), hMax), 0);
+      vec4 s01 = texelFetch(uShAO, clamp(h0 + ivec2(0, 1), ivec2(0), hMax), 0);
+      vec4 s11 = texelFetch(uShAO, clamp(h0 + ivec2(1, 1), ivec2(0), hMax), 0);
+      float zScale = 2.8 / max(hitT * 0.08, 0.25);
+      float w00 = (1.0 - bf.x) * (1.0 - bf.y) * exp(-abs(hitT - s00.b) * zScale) + 1e-4;
+      float w10 =        bf.x  * (1.0 - bf.y) * exp(-abs(hitT - s10.b) * zScale) + 1e-4;
+      float w01 = (1.0 - bf.x) *        bf.y  * exp(-abs(hitT - s01.b) * zScale) + 1e-4;
+      float w11 =        bf.x  *        bf.y  * exp(-abs(hitT - s11.b) * zScale) + 1e-4;
+      vec2 shAo = (s00.rg * w00 + s10.rg * w10 + s01.rg * w01 + s11.rg * w11) / (w00 + w10 + w01 + w11);
+      shVal = shAo.x;
+      aoVal = shAo.y;
+    }
+    color = shadeSurface(pWorld, N, -rd, hitT, hitMat, shVal, aoVal, extra, uMirrorPass == 1);
+    color = applyEclipseFog(color, ro, pWorld);
+  } else if (uMirrorPass == 0 && hitMat > 8.5) {
+    // Calm Obsidian Mirror Water Pools (y = 0.0): HD 5-tap reflection + golden Eclipse shimmer!
+    vec3 pW = pWorld;
+    float wA = fbm2(pW.xz * 0.18 + vec2(uTime * 0.08, -uTime * 0.06), 3);
+    float wB = fbm2(ROT2 * pW.xz * 0.36 - vec2(uTime * 0.11, uTime * 0.09) + wA * 0.6, 2);
+    vec2 slope = vec2(
+      (vnoise2(pW.xz * 0.42 + vec2(uTime * 0.12, 0.0) + wA) - 0.5) * 0.020 + (wB - 0.5) * 0.012,
+      (vnoise2(pW.xz * 0.42 + vec2(7.1, -uTime * 0.10) - wA) - 0.5) * 0.020 - (wB - 0.5) * 0.012
+    );
+    vec3 N = normalize(vec3(slope.x, 1.0, slope.y));
+    visNormal = N;
+    vec3 V = -rd;
+    float NoV = max(dot(N, V), 0.002);
+
+    vec2 mPx = max(uMirrorTexel, vec2(1.0 / 1280.0));
+    vec2 mUv = clamp(vec2(vUv.x, 1.0 - vUv.y) + N.xz * 0.018, mPx * 1.5, vec2(1.0) - mPx * 1.5);
+    vec3 reflCol = textureLod(uMirrorColor, mUv, 0.0).rgb * 0.44
+                 + textureLod(uMirrorColor, mUv + vec2( mPx.x,  0.0), 0.0).rgb * 0.14
+                 + textureLod(uMirrorColor, mUv + vec2(-mPx.x,  0.0), 0.0).rgb * 0.14
+                 + textureLod(uMirrorColor, mUv + vec2( 0.0,  mPx.y * 1.35), 0.0).rgb * 0.14
+                 + textureLod(uMirrorColor, mUv + vec2( 0.0, -mPx.y * 1.35), 0.0).rgb * 0.14;
+
+    vec3 waterBody = vec3(0.004, 0.014, 0.028) + vec3(0.015, 0.048, 0.062) * smoothstep(0.45, 0.85, wA * 0.55 + wB * 0.45);
+    float F = mix(0.44, 0.96, pow(1.0 - NoV, 2.4));
+    vec3 poolCol = mix(waterBody, reflCol, F);
+
+    // Warm golden Eclipse specular reflection path across the black water + Key glint!
+    vec3 H = normalize(V + ECLIPSE_DIR);
+    poolCol += ECLIPSE_COLOR * pow(max(dot(N, H), 0.0), 120.0) * 2.2;
+    vec3 Hk = normalize(V + SUN_DIR);
+    poolCol += SUN_COLOR * pow(max(dot(N, Hk), 0.0), 160.0) * 0.65;
+
+    float shoreRim = 1.0 - smoothstep(0.06, 0.65, extra);
+    poolCol = mix(poolCol, vec3(0.08, 0.22, 0.26), shoreRim * 0.35);
+    color = applyEclipseFog(poolCol, ro, pW);
+  } else {
+    color = evalEclipseSky(rd, uTime);
+  }
+
+  color += evalAtmosphericFX(ro, rd, hitT, uMirrorPass == 0);
+
+  if (uMirrorPass == 0 && uViewMode == 1) {
+    color = (hitMat > 0.5) ? (visNormal * 0.5 + 0.5) * 0.95 : vec3(0.02, 0.04, 0.09);
+  } else if (uMirrorPass == 0 && uViewMode == 2) {
+    vec3 c0 = vec3(0.03, 0.12, 0.38);
+    vec3 c1 = vec3(0.05, 0.72, 0.56);
+    vec3 c2 = vec3(1.10, 0.82, 0.12);
+    vec3 c3 = vec3(1.55, 0.16, 0.12);
+    vec3 hm = mix(c0, c1, smoothstep(0.0, 0.35, stepsNorm));
+    hm = mix(hm, c2, smoothstep(0.35, 0.70, stepsNorm));
+    hm = mix(hm, c3, smoothstep(0.70, 1.00, stepsNorm));
+    color = hm;
+  }
+
+  outColor = vec4(max(color, vec3(0.0)), 1.0);
+}
+`;var _=`#version 300 es
+precision highp float;
+
+in vec2 vUv;
+out vec4 outColor;
+
+uniform sampler2D uTex;
+uniform vec2 uTexel;
+uniform int uMode; // 0 = prefilter, 1 = downsample tent
+
+void main() {
+  if (uMode == 0) {
+    vec3 c = texture(uTex, vUv).rgb * 0.50
+           + texture(uTex, vUv + vec2( uTexel.x,  uTexel.y)).rgb * 0.125
+           + texture(uTex, vUv + vec2(-uTexel.x,  uTexel.y)).rgb * 0.125
+           + texture(uTex, vUv + vec2( uTexel.x, -uTexel.y)).rgb * 0.125
+           + texture(uTex, vUv + vec2(-uTexel.x, -uTexel.y)).rgb * 0.125;
+    c = min(c, vec3(9.5));
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float w = smoothstep(0.85, 1.85, l);
+    outColor = vec4(c * w, 1.0);
+  } else {
+    vec3 c = texture(uTex, vUv).rgb * 0.36
+           + texture(uTex, vUv + vec2( uTexel.x * 1.5,  uTexel.y * 1.5)).rgb * 0.16
+           + texture(uTex, vUv + vec2(-uTexel.x * 1.5,  uTexel.y * 1.5)).rgb * 0.16
+           + texture(uTex, vUv + vec2( uTexel.x * 1.5, -uTexel.y * 1.5)).rgb * 0.16
+           + texture(uTex, vUv + vec2(-uTexel.x * 1.5, -uTexel.y * 1.5)).rgb * 0.16;
+    outColor = vec4(c, 1.0);
+  }
+}
+`;var G=`#version 300 es
+// ============================================================================
+// post.frag.glsl \u2014 40-Tap Thin-Lens DoF (over exact ray-march hitT) + HDR Bloom
+//                  + Filmic Log-Stop Tonemapper + Subtle ARPG Hit Vignette
+// ============================================================================
+
+precision highp float;
+
+in vec2 vUv;
+out vec4 outColor;
+
+uniform sampler2D uSceneColor;
+uniform sampler2D uPosMat;
+uniform sampler2D uBloom0;
+uniform sampler2D uBloom1;
+uniform sampler2D uBloom2;
+uniform sampler2D uBloom3;
+uniform vec2  uResolution;
+uniform float uBloomStrength;
+uniform int   uDoFEnabled;
+uniform float uFocusDist;
+uniform float uAperture;
+uniform float uDamageFlash;
+uniform int   uViewMode;
+
+vec3 tonemapEclipse(vec3 v) {
+  v *= 0.96 * vec3(1.03, 1.02, 1.02);
+  const vec3 luma = vec3(0.224, 0.677, 0.099);
+  vec3 working = mix(v, vec3(dot(v, luma)), 0.09);
+  vec3 stops = clamp(log2(max(vec3(0.000025), working) / 0.182), -12.0, 9.0);
+  vec3 slope = clamp(0.85 + 0.030 * stops, 0.64, 0.93);
+  vec3 c = 1.0 / (1.0 + exp(-stops * slope));
+  float y = dot(c, luma);
+  c = mix(vec3(y), c, 1.18 - 0.10 * smoothstep(0.56, 0.94, y));
+  vec3 toe = vec3(0.003, 0.005, 0.012);
+  vec3 white = vec3(1.015, 1.008, 0.994);
+  return clamp(toe + c * (white - toe), 0.0, 1.0);
+}
+
+void main() {
+  if (uViewMode > 0) {
+    vec3 dbg = textureLod(uSceneColor, vUv, 0.0).rgb;
+    outColor = vec4(pow(clamp(dbg, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+    return;
+  }
+
+  vec3 hdr = textureLod(uSceneColor, vUv, 0.0).rgb;
+  float centerZ = textureLod(uPosMat, vUv, 0.0).r;
+
+  if (uDoFEnabled == 1) {
+    float aspect = uResolution.x / max(uResolution.y, 1.0);
+    float relErr = max(0.0, abs(1.0 - uFocusDist / max(centerZ, 0.5)) - 0.045);
+    float coc = min(0.018, relErr * uAperture * 0.032);
+    if (coc > 0.0005) {
+      vec3 acc = hdr;
+      float wSum = 1.0;
+      const float GA = 2.39996323;
+      for (int i = 1; i <= 40; i++) {
+        float fi = float(i);
+        float r = sqrt(fi / 40.0) * coc;
+        float a = fi * GA;
+        vec2 off = vec2(cos(a) / aspect, sin(a)) * r;
+        vec2 suv = clamp(vUv + off, vec2(0.002), vec2(0.998));
+        float sz = textureLod(uPosMat, suv, 0.0).r;
+        float sErr = max(0.0, abs(1.0 - uFocusDist / max(sz, 0.5)) - 0.045);
+        float sCoc = min(0.018, sErr * uAperture * 0.032);
+        float bleedGuard = (sz < centerZ - 0.35) ? 1.0 : smoothstep(0.0002, max(coc * 0.65, 0.001), sCoc);
+        float w = bleedGuard * (0.45 + 0.55 * (1.0 - r / max(coc, 1e-4)));
+        acc += textureLod(uSceneColor, suv, 0.0).rgb * w;
+        wSum += w;
+      }
+      hdr = acc / max(wSum, 1e-4);
+    }
+  }
+
+  vec3 bloom = textureLod(uBloom0, vUv, 0.0).rgb * 0.36
+             + textureLod(uBloom1, vUv, 0.0).rgb * 0.28
+             + textureLod(uBloom2, vUv, 0.0).rgb * 0.22
+             + textureLod(uBloom3, vUv, 0.0).rgb * 0.14;
+  hdr += bloom * uBloomStrength;
+
+  vec3 ldr = tonemapEclipse(max(hdr, vec3(0.0)));
+
+  // Subtle editorial vignette + crimson hit-damage feedback rim!
+  vec2 cv = vUv * 2.0 - 1.0;
+  float r2 = dot(cv, cv);
+  ldr *= clamp(1.0 - r2 * 0.14, 0.72, 1.0);
+  if (uDamageFlash > 0.01) {
+    ldr = mix(ldr, vec3(0.85, 0.08, 0.08), clamp(r2 * 0.42 * uDamageFlash, 0.0, 0.55));
+  }
+
+  // tonemapEclipse() already outputs display-encoded sRGB -> NEVER apply a second pow(1/2.2) (causes milky washed-out blacks!)
+  outColor = vec4(clamp(ldr, 0.0, 1.0), 1.0);
+}
+`;var X=`#version 300 es
+// ============================================================================
+// temporal.frag.glsl \u2014 Catmull-Rom 5-Tap Bicubic TAA + 3x3 Depth Dilation
+//                      + FXAA 3.11 Subpixel AA + Silhouette-Guarded CAS
+// ============================================================================
+
+precision highp float;
+
+in vec2 vUv;
+out vec4 outColor;
+
+uniform sampler2D uCurrent;
+uniform sampler2D uHistory;
+uniform sampler2D uPosMat;
+uniform vec2  uTexel;
+uniform vec3  uCamPos;
+uniform vec3  uCamRight;
+uniform vec3  uCamUp;
+uniform vec3  uCamFwd;
+uniform float uTanHalfFov;
+uniform float uAspect;
+uniform vec3  uPrevCamPos;
+uniform vec3  uPrevCamRight;
+uniform vec3  uPrevCamUp;
+uniform vec3  uPrevCamFwd;
+uniform float uHasHistory;
+uniform float uCasSharp;
+uniform int   uFinalPass;
+uniform int   uViewMode;
+
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+vec3 toYCoCg(vec3 c) {
+  return vec3(0.25 * c.r + 0.5 * c.g + 0.25 * c.b, 0.5 * c.r - 0.5 * c.b, -0.25 * c.r + 0.5 * c.g - 0.25 * c.b);
+}
+vec3 fromYCoCg(vec3 y) {
+  return clamp(vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z), 0.0, 1.0);
+}
+
+vec3 sampleCatmullRom5(sampler2D tex, vec2 uv, vec2 texel) {
+  vec2 texSize = 1.0 / texel;
+  vec2 pos = uv * texSize;
+  vec2 tc1 = floor(pos - 0.5) + 0.5;
+  vec2 f = pos - tc1;
+  vec2 f2 = f * f;
+  vec2 f3 = f2 * f;
+
+  vec2 w0 = f2 - 0.5 * (f3 + f);
+  vec2 w1 = 1.5 * f3 - 2.5 * f2 + 1.0;
+  vec2 w3 = 0.5 * (f3 - f2);
+  vec2 w2 = 1.0 - w0 - w1 - w3;
+
+  vec2 w12 = w1 + w2;
+  vec2 tc0  = clamp((tc1 - 1.0) * texel, texel * 0.5, 1.0 - texel * 0.5);
+  vec2 tc12 = clamp((tc1 + w2 / max(w12, vec2(1e-5))) * texel, texel * 0.5, 1.0 - texel * 0.5);
+  vec2 tc3  = clamp((tc1 + 2.0) * texel, texel * 0.5, 1.0 - texel * 0.5);
+
+  vec3 res = textureLod(tex, vec2(tc12.x, tc0.y),  0.0).rgb * (w12.x * w0.y)
+           + textureLod(tex, vec2(tc0.x,  tc12.y), 0.0).rgb * (w0.x  * w12.y)
+           + textureLod(tex, vec2(tc12.x, tc12.y), 0.0).rgb * (w12.x * w12.y)
+           + textureLod(tex, vec2(tc3.x,  tc12.y), 0.0).rgb * (w3.x  * w12.y)
+           + textureLod(tex, vec2(tc12.x, tc3.y),  0.0).rgb * (w12.x * w3.y);
+  float wSum = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
+  return clamp(res / max(wSum, 1e-4), 0.0, 1.0);
+}
+
+vec3 applyFXAA(sampler2D tex, vec2 uv, vec2 px) {
+  vec3 cM = textureLod(tex, uv, 0.0).rgb;
+  vec3 cN = textureLod(tex, uv + vec2(0.0,  px.y), 0.0).rgb;
+  vec3 cS = textureLod(tex, uv + vec2(0.0, -px.y), 0.0).rgb;
+  vec3 cE = textureLod(tex, uv + vec2( px.x, 0.0), 0.0).rgb;
+  vec3 cW = textureLod(tex, uv + vec2(-px.x, 0.0), 0.0).rgb;
+
+  float lM = luma(cM), lN = luma(cN), lS = luma(cS), lE = luma(cE), lW = luma(cW);
+  float lMin = min(lM, min(min(lN, lS), min(lE, lW)));
+  float lMax = max(lM, max(max(lN, lS), max(lE, lW)));
+  float lRange = lMax - lMin;
+  if (lRange < max(0.045, lMax * 0.11)) return cM;
+
+  float lNE = luma(textureLod(tex, uv + vec2( px.x,  px.y), 0.0).rgb);
+  float lNW = luma(textureLod(tex, uv + vec2(-px.x,  px.y), 0.0).rgb);
+  float lSE = luma(textureLod(tex, uv + vec2( px.x, -px.y), 0.0).rgb);
+  float lSW = luma(textureLod(tex, uv + vec2(-px.x, -px.y), 0.0).rgb);
+
+  float edgeH = abs(lNW + lNE - 2.0 * lN) + 2.0 * abs(lW + lE - 2.0 * lM) + abs(lSW + lSE - 2.0 * lS);
+  float edgeV = abs(lNW + lSW - 2.0 * lW) + 2.0 * abs(lN + lS - 2.0 * lM) + abs(lNE + lSE - 2.0 * lE);
+  bool isHoriz = (edgeH >= edgeV);
+
+  float l1 = isHoriz ? lS : lW;
+  float l2 = isHoriz ? lN : lE;
+  float g1 = abs(l1 - lM), g2 = abs(l2 - lM);
+  float stepLen = isHoriz ? px.y : px.x;
+  if (g1 >= g2) stepLen = -stepLen;
+
+  float lAvg = 0.5 * (lM + (g1 >= g2 ? l1 : l2));
+  float gradT = 0.25 * max(g1, g2);
+  vec2 posB = uv + (isHoriz ? vec2(0.0, stepLen * 0.5) : vec2(stepLen * 0.5, 0.0));
+  vec2 off = isHoriz ? vec2(px.x, 0.0) : vec2(0.0, px.y);
+
+  vec2 uv1 = posB - off, uv2 = posB + off;
+  float lEnd1 = luma(textureLod(tex, uv1, 0.0).rgb) - lAvg;
+  float lEnd2 = luma(textureLod(tex, uv2, 0.0).rgb) - lAvg;
+  bool d1 = abs(lEnd1) >= gradT, d2 = abs(lEnd2) >= gradT;
+  for (int i = 0; i < 4; i++) {
+    if (d1 && d2) break;
+    if (!d1) { uv1 -= off * 1.5; lEnd1 = luma(textureLod(tex, uv1, 0.0).rgb) - lAvg; d1 = abs(lEnd1) >= gradT; }
+    if (!d2) { uv2 += off * 1.5; lEnd2 = luma(textureLod(tex, uv2, 0.0).rgb) - lAvg; d2 = abs(lEnd2) >= gradT; }
+  }
+  float dist1 = isHoriz ? (uv.x - uv1.x) : (uv.y - uv1.y);
+  float dist2 = isHoriz ? (uv2.x - uv.x) : (uv2.y - uv.y);
+  float edgeOff = 0.5 - min(dist1, dist2) / max(dist1 + dist2, 1e-4);
+  bool goodSpan = ((dist1 < dist2 ? lEnd1 : lEnd2) < 0.0) != (lM - lAvg < 0.0);
+
+  float subA = clamp(abs((2.0 * (lN + lS + lE + lW) + lNE + lNW + lSE + lSW) / 12.0 - lM) / max(lRange, 1e-4), 0.0, 1.0);
+  float subF = pow(smoothstep(0.0, 1.0, subA), 2.0) * 0.72;
+  float finalOff = max(goodSpan ? edgeOff : 0.0, subF);
+  vec2 finalUv = uv + (isHoriz ? vec2(0.0, stepLen * finalOff) : vec2(stepLen * finalOff, 0.0));
+  return textureLod(tex, clamp(finalUv, px * 0.5, 1.0 - px * 0.5), 0.0).rgb;
+}
+
+void main() {
+  if (uFinalPass == 1) {
+    if (uViewMode > 0) {
+      outColor = vec4(textureLod(uCurrent, vUv, 0.0).rgb, 1.0);
+      return;
+    }
+    vec3 aa = applyFXAA(uCurrent, vUv, uTexel);
+    vec3 n  = textureLod(uCurrent, vUv + vec2(0.0,  uTexel.y), 0.0).rgb;
+    vec3 s  = textureLod(uCurrent, vUv + vec2(0.0, -uTexel.y), 0.0).rgb;
+    vec3 e  = textureLod(uCurrent, vUv + vec2( uTexel.x, 0.0), 0.0).rgb;
+    vec3 w  = textureLod(uCurrent, vUv + vec2(-uTexel.x, 0.0), 0.0).rgb;
+    vec3 mn = min(aa, min(min(n, s), min(e, w)));
+    vec3 mx = max(aa, max(max(n, s), max(e, w)));
+    float contrast = luma(mx - mn);
+    float edgeGuard = 1.0 - smoothstep(0.14, 0.34, contrast);
+    vec3 sharp = clamp(aa + (aa - 0.25 * (n + s + e + w)) * uCasSharp * edgeGuard, mn, mx);
+    outColor = vec4(sharp, 1.0);
+    return;
+  }
+
+  vec3 cur = textureLod(uCurrent, vUv, 0.0).rgb;
+  if (uHasHistory < 0.5 || uViewMode > 0) {
+    outColor = vec4(cur, 1.0);
+    return;
+  }
+
+  // 3x3 depth dilation so silhouettes & moving ARPG characters reproject crisply!
+  float tC = textureLod(uPosMat, vUv, 0.0).r;
+  float tN = textureLod(uPosMat, vUv + vec2(0.0,  uTexel.y), 0.0).r;
+  float tS = textureLod(uPosMat, vUv + vec2(0.0, -uTexel.y), 0.0).r;
+  float tE = textureLod(uPosMat, vUv + vec2( uTexel.x, 0.0), 0.0).r;
+  float tW = textureLod(uPosMat, vUv + vec2(-uTexel.x, 0.0), 0.0).r;
+  float minT = min(tC, min(min(tN, tS), min(tE, tW)));
+
+  vec2 ndc = vUv * 2.0 - 1.0;
+  vec3 rd = normalize(uCamFwd + uCamRight * (ndc.x * uAspect * uTanHalfFov) + uCamUp * (ndc.y * uTanHalfFov));
+  vec3 pWorld = uCamPos + rd * min(minT, 560.0);
+  vec3 rel = pWorld - uPrevCamPos;
+  float pz = dot(rel, uPrevCamFwd);
+  vec2 prevUv = vec2(-1.0);
+  if (pz > 0.05) {
+    float px = dot(rel, uPrevCamRight) / (pz * uAspect * uTanHalfFov);
+    float py = dot(rel, uPrevCamUp) / (pz * uTanHalfFov);
+    prevUv = vec2(px, py) * 0.5 + 0.5;
+  }
+
+  if (prevUv.x <= 0.002 || prevUv.x >= 0.998 || prevUv.y <= 0.002 || prevUv.y >= 0.998) {
+    outColor = vec4(cur, 1.0);
+    return;
+  }
+
+  vec3 m1 = vec3(0.0), m2 = vec3(0.0);
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec3 sc = toYCoCg(textureLod(uCurrent, vUv + vec2(float(i), float(j)) * uTexel, 0.0).rgb);
+      m1 += sc;
+      m2 += sc * sc;
+    }
+  }
+  m1 /= 9.0;
+  vec3 sigma = sqrt(max(m2 / 9.0 - m1 * m1, vec3(0.0)));
+  vec3 histY = clamp(toYCoCg(sampleCatmullRom5(uHistory, prevUv, uTexel)), m1 - 1.38 * sigma, m1 + 1.38 * sigma);
+  vec3 hist = fromYCoCg(histY);
+
+  float vel = length((prevUv - vUv) / max(uTexel, vec2(1e-5)));
+  // Slightly faster responsiveness on fast ARPG combat motion -> crisp sword slashes, zero ghosting!
+  float alpha = clamp(mix(0.14, 0.36, smoothstep(0.5, 8.0, vel)), 0.14, 0.42);
+  outColor = vec4(mix(hist, cur, alpha), 1.0);
+}
+`;var V=0,T=1.6,y=2.4,re=46*Math.PI/180,E=Math.tan(re*.5),z=[{id:0,name:"Rendimiento",renderScale:.72,maxDpr:1,maxPixels:1280*720,mirrorScale:.45,cas:.22},{id:1,name:"Equilibrado",renderScale:.88,maxDpr:1.25,maxPixels:1600*900,mirrorScale:.5,cas:.26},{id:2,name:"Alto",renderScale:1,maxDpr:1.5,maxPixels:1920*1080,mirrorScale:.52,cas:.3},{id:3,name:"Ultra",renderScale:1,maxDpr:2,maxPixels:2560*1440,mirrorScale:.68,cas:.34}],Y=[{id:0,name:"Base"},{id:1,name:"Esculpida"},{id:2,name:"Maestra"}],le=["Final","Normales","Pasos"],A=[{name:"ARPG Acci\xF3n",follow:!0,yaw:.08,pitch:.54,dist:21.5,tgtOffY:1.4},{name:"Hombro Heroico",follow:!0,yaw:.14,pitch:.2,dist:10.2,tgtOffY:1.8},{name:"Panor\xE1mica",follow:!1,yaw:.22,pitch:.32,dist:48,tgt:[0,3,-4]},{name:"Altar Eclipse",follow:!1,yaw:.06,pitch:.18,dist:24,tgt:[0,4.6,-34]}],ne=[.5,.25,.75,.125,.625,.375,.875,.0625,.5625,.3125,.8125,.1875,.6875,.4375,.9375,.03125],ce=[.3333,.6667,.1111,.4444,.7778,.2222,.5556,.8889,.037,.3704,.7037,.1481,.4815,.8148,.2593,.5926];function F(u){return u.replace("// @INCLUDE_COMMON",()=>I).replace("// @INCLUDE_ECLIPSE_SDF",()=>H)}var j=[{x:0,z:0,r:2.65},{x:13.5,z:13.5,r:1.15},{x:-13.5,z:13.5,r:1.15},{x:13.5,z:-13.5,r:1.15},{x:-13.5,z:-13.5,r:1.15},{x:9.4,z:-38.8,r:1.15},{x:-9.4,z:-38.8,r:1.15},{x:4.6,z:-43.2,r:1.25},{x:-4.6,z:-43.2,r:1.25},{x:39.2,z:5.8,r:1.05},{x:39.2,z:-5.8,r:1.05},{x:-39.2,z:5.8,r:1.05},{x:-39.2,z:-5.8,r:1.05},{x:31.6,z:7.2,r:.95},{x:31.6,z:-7.2,r:.95},{x:-31.6,z:7.2,r:.95},{x:-31.6,z:-7.2,r:.95},{x:14.2,z:6.2,r:.95},{x:-14.2,z:6.2,r:.95},{x:14.2,z:-6.2,r:.95},{x:-14.2,z:-6.2,r:.95},{x:-38.5,z:4.8,r:1.05},{x:-38.5,z:-4.8,r:1.05}];function B(u,e){let t=Math.abs(u),i=Math.abs(e);if(Math.max(Math.max(t,i),(t+i)*.70710678)<=17.3)return T;let a=Math.max(t,i);if(Math.min(t,i)<=3.3&&a>=16.5&&a<=26.2){let n=Math.max(0,Math.min(1,(a-17.5)/6));return T+(y-T)*n}return y}function P(u,e,t=.55){let i=Math.abs(u),o=Math.abs(e);if(Math.max(Math.max(i,o),(i+o)*.70710678)<=16.8-t)return!0;let l=Math.max(i,o);return Math.min(i,o)<=2.95-t*.4&&l>=15.6&&l<=26.5||Math.hypot(u,e+34)<=11.7-t||Math.hypot(u,e-34)<=9.8-t||Math.hypot(u-34,e)<=10-t||Math.hypot(u+34,e)<=10-t}function R(u,e,t,i=.6){let o=u.x+e,a=u.z+t;for(let l=0;l<j.length;l++){let n=j[l],s=o-n.x,h=a-n.z,r=Math.hypot(s,h),c=n.r+i;r<c&&r>1e-4&&(o=n.x+s/r*c,a=n.z+h/r*c)}P(o,a,i*.85)?(u.x=o,u.z=a):P(o,u.z,i*.85)?u.x=o:P(u.x,a,i*.85)&&(u.z=a),u.y=B(u.x,u.z)}var L=class{constructor(){this.ctx=null,this.muted=!0,this.master=null,this.ambientStarted=!1}ensure(){if(!this.ctx){let e=window.AudioContext||window.webkitAudioContext;if(!e)return;this.ctx=new e,this.master=this.ctx.createGain(),this.master.gain.value=this.muted?0:.42,this.master.connect(this.ctx.destination)}this.ctx.state==="suspended"&&this.ctx.resume().catch(()=>{}),!this.ambientStarted&&!this.muted&&this.startAmbient()}setMuted(e){this.muted=e,e||this.ensure(),this.master&&this.ctx&&this.master.gain.setTargetAtTime(e?0:.42,this.ctx.currentTime,.08),!e&&!this.ambientStarted&&this.ctx&&this.startAmbient()}startAmbient(){if(!this.ctx||this.ambientStarted)return;this.ambientStarted=!0;let e=this.ctx.currentTime;[73.42,110,146.83,155.56].forEach((t,i)=>{let o=this.ctx.createOscillator(),a=this.ctx.createGain(),l=this.ctx.createBiquadFilter();o.type=i%2===0?"sine":"triangle",o.frequency.value=t,l.type="lowpass",l.frequency.value=260,a.gain.value=i<2?.075:.028,o.connect(l),l.connect(a),a.connect(this.master),o.start(e)})}playTone(e,t,i="triangle",o=.22,a=null){if(this.muted||!this.ctx)return;let l=this.ctx.currentTime,n=this.ctx.createOscillator(),s=this.ctx.createGain();n.type=i,n.frequency.setValueAtTime(e,l),a&&n.frequency.exponentialRampToValueAtTime(Math.max(25,a),l+t),s.gain.setValueAtTime(.001,l),s.gain.linearRampToValueAtTime(o,l+.012),s.gain.exponentialRampToValueAtTime(.001,l+t),n.connect(s),s.connect(this.master),n.start(l),n.stop(l+t+.02)}playNoise(e,t,i=.18){if(this.muted||!this.ctx)return;let o=this.ctx.currentTime,a=Math.floor(this.ctx.sampleRate*e),l=this.ctx.createBuffer(1,a,this.ctx.sampleRate),n=l.getChannelData(0);for(let c=0;c<a;c++)n[c]=(Math.random()*2-1)*(1-c/a);let s=this.ctx.createBufferSource();s.buffer=l;let h=this.ctx.createBiquadFilter();h.type="bandpass",h.frequency.value=t,h.Q.value=1.4;let r=this.ctx.createGain();r.gain.setValueAtTime(i,o),r.gain.exponentialRampToValueAtTime(.001,o+e),s.connect(h),h.connect(r),r.connect(this.master),s.start(o)}sword(e){this.playNoise(.14,1100+e*320,.24),this.playTone(340+e*90,.16,"sawtooth",.12,120)}hit(e=!1){this.playTone(e?115:165,e?.24:.15,"triangle",e?.32:.22,42),this.playNoise(.1,e?620:1400,.22)}wave(){this.playTone(540,.28,"sine",.22,180),this.playNoise(.22,1900,.15)}dash(){this.playNoise(.16,1600,.18),this.playTone(260,.14,"sine",.12,520)}nova(){this.playTone(180,.55,"sawtooth",.26,48),this.playTone(440,.48,"sine",.22,880),this.playNoise(.4,820,.24)}chest(){[440,554.37,659.25,880,1108.73].forEach((e,t)=>{setTimeout(()=>this.playTone(e,.34,"triangle",.18),t*65)})}relic(){[523.25,659.25,783.99,1046.5,1318.5].forEach((e,t)=>{setTimeout(()=>this.playTone(e,.45,"sine",.22),t*75)})}bossWake(){this.playTone(92,1.35,"sawtooth",.28,52),this.playTone(138.6,1.2,"triangle",.22,74)}hurt(){this.playTone(135,.22,"sawtooth",.26,55)}},D=class{constructor(e,t){this.audio=e,this.onToast=t,this.reset()}reset(){this.started=!1,this.gameOver=!1,this.victory=!1,this.elapsed=0,this.kills=0,this.runes=0,this.relicsFound=0,this.chestsOpened=0,this.bossAwake=!1,this.shake=0,this.damageFlash=0,this.hero={x:0,y,z:29.5,yaw:Math.PI,vx:0,vz:0,moveSpeed:0,stride:0,hp:120,maxHp:120,mp:100,maxMp:100,lvl:1,xp:0,xpNext:180,slashT:0,slashDur:.28,combo:0,comboSign:1,comboReset:0,slashHitDone:!1,waveCd:0,dashCd:0,dashTimer:0,dashDx:0,dashDz:-1,iFrames:0,novaCd:0,novaR:0,novaHitSet:new Set,hitFlash:0},this.enemies=[{id:0,type:1,x:-7.5,y:T,z:4.5,homeX:-7.5,homeZ:4.5,yaw:.4,hp:95,maxHp:95,alive:!0,scale:1,flash:0,cd:1.4,tele:0,atkDirX:0,atkDirZ:1,bob:.3},{id:1,type:1,x:8.5,y:T,z:-4.5,homeX:8.5,homeZ:-4.5,yaw:-.5,hp:105,maxHp:105,alive:!0,scale:1,flash:0,cd:1.8,tele:0,atkDirX:0,atkDirZ:1,bob:1.7},{id:2,type:2,x:-33.5,y,z:1.5,homeX:-33.5,homeZ:1.5,yaw:1.5,hp:85,maxHp:85,alive:!0,scale:1,flash:0,cd:2.1,tele:0,atkDirX:1,atkDirZ:0,bob:2.5},{id:3,type:1,x:33.5,y,z:-1.5,homeX:33.5,homeZ:-1.5,yaw:-1.5,hp:115,maxHp:115,alive:!0,scale:1,flash:0,cd:1.6,tele:0,atkDirX:-1,atkDirZ:0,bob:3.1},{id:4,type:2,x:0,y:T,z:-11.5,homeX:0,homeZ:-11.5,yaw:0,hp:90,maxHp:90,alive:!0,scale:1,flash:0,cd:2.4,tele:0,atkDirX:0,atkDirZ:1,bob:4.2},{id:5,type:3,x:0,y,z:-34,homeX:0,homeZ:-34,yaw:0,hp:460,maxHp:460,alive:!0,scale:1,flash:0,cd:2.2,tele:0,atkDirX:0,atkDirZ:1,bob:0,phase:0}],this.loot=[{type:1,x:10.8,y:T,z:10.2,yaw:-2.35,lid:0,open:!1,hasRelic:!0,glow:1},{type:1,x:-10.8,y:T,z:-10.2,yaw:.78,lid:0,open:!1,hasRelic:!1,glow:1},{type:1,x:36.5,y,z:3.2,yaw:-1.85,lid:0,open:!1,hasRelic:!0,glow:1},{type:1,x:36.5,y,z:-3.2,yaw:-1.25,lid:0,open:!1,hasRelic:!1,glow:1},{type:1,x:-35.8,y,z:-3.6,yaw:1.2,lid:0,open:!1,hasRelic:!0,glow:1},{type:1,x:4.2,y,z:35.5,yaw:-2.8,lid:0,open:!1,hasRelic:!1,glow:1},{type:3,x:-30.5,y,z:0,yaw:0,lid:.4,open:!1,hasRelic:!1,glow:1},{type:3,x:0,y:T,z:9.2,yaw:0,lid:1.8,open:!1,hasRelic:!1,glow:1}],this.projectiles=Array.from({length:6},()=>({active:!1,type:0,x:0,y:0,z:0,dx:0,dy:0,dz:1,speed:20,radius:.6,life:0,dmg:20,hitIds:new Set}))}dmgMult(){return 1+(this.hero.lvl-1)*.24}gainXP(e){for(this.hero.xp+=e;this.hero.xp>=this.hero.xpNext&&this.hero.lvl<5;)this.hero.xp-=this.hero.xpNext,this.hero.lvl++,this.hero.xpNext=Math.round(this.hero.xpNext*1.45),this.hero.maxHp+=25,this.hero.hp=this.hero.maxHp,this.hero.mp=this.hero.maxMp,this.audio.relic(),this.onToast(`\xA1NIVEL ${this.hero.lvl}! Da\xF1o, vida y Espada R\xFAnica mejorados`)}awakenBoss(){this.bossAwake||!this.enemies[5].alive||(this.bossAwake=!0,this.shake=.65,this.audio.bossWake(),this.onToast("\xA1EL SELLO SE HA ROTO! El Guardi\xE1n del Eclipse despierta en el Altar Norte"))}spawnProjectile(e,t,i,o,a,l,n,s,h,r=1.8){let c=this.projectiles.find(m=>!m.active);if(!c)return;let p=Math.hypot(a,l)||1;c.active=!0,c.type=e,c.x=t,c.y=i,c.z=o,c.dx=a/p,c.dy=0,c.dz=l/p,c.speed=n,c.radius=s,c.dmg=h,c.life=r,c.hitIds.clear()}triggerSlash(e=null){if(this.gameOver||this.victory)return!1;let t=this.hero;if(t.slashT>.01&&t.slashT<.72)return!1;if(e!==null)t.yaw=e;else{let i=this.findNearestEnemy(10);i&&(t.yaw=Math.atan2(i.x-t.x,i.z-t.z))}return t.combo=t.comboReset>0?(t.combo+1)%3:0,t.comboSign=t.combo===1?-1:1,t.comboReset=.95,t.slashDur=t.combo===2?.34:.25,t.slashT=.001,t.slashHitDone=!1,R(t,Math.sin(t.yaw)*.75,Math.cos(t.yaw)*.75,.55),this.audio.sword(t.combo),!0}triggerWave(e=null){if(this.gameOver||this.victory)return!1;let t=this.hero;if(t.waveCd>0||t.mp<20)return!1;if(e!==null)t.yaw=e;else{let a=this.findNearestEnemy(22);a&&(t.yaw=Math.atan2(a.x-t.x,a.z-t.z))}t.mp-=20,t.waveCd=.55,t.slashT=.15,t.slashDur=.24,t.slashHitDone=!0;let i=Math.sin(t.yaw),o=Math.cos(t.yaw);return this.spawnProjectile(1,t.x+i*1.4,t.y+1.25,t.z+o*1.4,i,o,25,1.45,Math.round(36*this.dmgMult()),1.4),this.audio.wave(),!0}triggerDash(e=0,t=0){if(this.gameOver||this.victory)return!1;let i=this.hero;if(i.dashCd>0)return!1;let o=Math.hypot(e,t);return o>.1?(i.dashDx=e/o,i.dashDz=t/o,i.yaw=Math.atan2(i.dashDx,i.dashDz)):(i.dashDx=Math.sin(i.yaw),i.dashDz=Math.cos(i.yaw)),i.dashTimer=.22,i.iFrames=.34,i.dashCd=Math.max(.55,.9-(i.lvl-1)*.07),this.audio.dash(),!0}triggerNova(){if(this.gameOver||this.victory)return!1;let e=this.hero;if(e.novaCd>0||e.mp<30)return!1;e.mp-=30,e.novaCd=4.2,e.novaR=.5,e.novaHitSet.clear(),this.shake=.42,this.audio.nova();for(let t of this.projectiles)t.active&&t.type>=2&&Math.hypot(t.x-e.x,t.z-e.z)<10.5&&(t.active=!1);return!0}interactNearest(e=4.4){let t=this.hero;if(Math.hypot(t.x,t.z)<4.5&&t.hp<t.maxHp)return t.hp=t.maxHp,t.mp=t.maxMp,this.audio.relic(),this.onToast("Fuente Astral: Salud y Man\xE1 restaurados al 100 %"),!0;for(let i of this.loot)if(i.type===1&&!i.open&&Math.hypot(i.x-t.x,i.z-t.z)<e)return this.openChest(i),!0;return!1}openChest(e){e.open||(e.open=!0,e.type=2,this.chestsOpened++,this.runes+=150,this.hero.hp=Math.min(this.hero.maxHp,this.hero.hp+30),this.hero.mp=Math.min(this.hero.maxMp,this.hero.mp+35),this.shake=.22,this.audio.chest(),e.hasRelic?this.collectRelic("\xA1Cofre Ancestral con Reliquia del Eclipse!"):this.onToast(`Cofre Ancestral abierto (${this.chestsOpened}/6) \xB7 +150 Runas \xB7 +30 Vida`),this.gainXP(110))}collectRelic(e=null){this.relicsFound++,this.runes+=250,this.audio.relic(),this.onToast(e||`\u2726 Reliquia del Eclipse obtenida (${this.relicsFound}/4) \xB7 +250 Runas`),this.gainXP(150),this.relicsFound>=3&&!this.bossAwake&&this.awakenBoss()}damageEnemy(e,t,i,o,a=!1){if(!e.alive)return;e.type===3&&!this.bossAwake&&this.awakenBoss(),e.hp-=t,e.flash=1,this.hero.mp=Math.min(this.hero.maxMp,this.hero.mp+12),this.shake=Math.max(this.shake,a?.32:.14),this.audio.hit(a);let l=e.type===3?.25:a?1.45:.75;if(R(e,i*l,o*l,e.type===3?1.5:.75),e.hp<=0){e.hp=0,e.alive=!1,this.kills++;let n=e.type===3?400:e.type===2?95:85,s=e.type===3?800:120;this.runes+=s,this.gainXP(n),e.type===3?(this.victory=!0,this.audio.relic(),this.onToast("\xA1EL GUARDI\xC1N DEL SELLO HA CA\xCDDO! El Santuario del Eclipse es tuyo")):this.onToast(`${e.type===1?"Centinela de Obsidiana":"Espectro del Eclipse"} derrotado \xB7 +${s} Runas`)}}damageHero(e){let t=this.hero;t.iFrames>0||this.gameOver||this.victory||(t.hp=Math.max(0,t.hp-e),t.iFrames=.65,t.hitFlash=1,this.damageFlash=1,this.shake=.35,this.audio.hurt(),t.hp<=0&&(this.gameOver=!0,this.onToast("Has ca\xEDdo bajo el Eclipse\u2026 Pulsa Enter para reintentar")))}findNearestEnemy(e=999){let t=null,i=e;for(let o of this.enemies){if(!o.alive||o.type===3&&!this.bossAwake)continue;let a=Math.hypot(o.x-this.hero.x,o.z-this.hero.z);a<i&&(i=a,t=o)}return t}computeAutoInput(e){let t=this.hero,i=0,o=0;for(let d of this.projectiles)if(d.active&&d.type>=2&&Math.hypot(d.x-t.x,d.z-t.z)<5.2&&t.dashCd<=0)return this.triggerDash(-d.dz,d.dx),{mx:0,mz:0};let a=null,l="walk";if(t.hp<t.maxHp*.42&&Math.hypot(t.x,t.z)>3.5&&(a={x:0,z:3.6},l="heal"),!a){let d=null,x=999;for(let g of this.loot)if(g.type===1||g.type===3){let w=Math.hypot(g.x-t.x,g.z-t.z);w<x&&(x=w,d=g)}d&&(x<28||!this.bossAwake)&&(a=d,l="loot")}if(!a){let d=this.findNearestEnemy(999)||(this.enemies[5].alive?this.enemies[5]:null);d&&(a=d,l="fight")}if(!a)return{mx:0,mz:0};let n=Math.hypot(t.x,t.z)<17,s=Math.hypot(a.x,a.z)<17.5,h=a.x,r=a.z;!n&&!s?Math.hypot(a.x-t.x,a.z-t.z)<20||(h=0,r=0):!n&&s?Math.abs(t.x)>Math.abs(t.z)&&Math.abs(t.z)>2?(h=Math.sign(t.x)*26,r=0):Math.abs(t.z)>=Math.abs(t.x)&&Math.abs(t.x)>2&&(h=0,r=Math.sign(t.z)*26):n&&!s&&(Math.abs(a.x)>Math.abs(a.z)&&Math.abs(t.z)>2.4?(h=Math.sign(a.x)*14,r=0):Math.abs(a.z)>=Math.abs(a.x)&&Math.abs(t.x)>2.4&&(h=0,r=Math.sign(a.z)*14));let c=h-t.x,p=r-t.z,m=Math.hypot(c,p),v=Math.hypot(a.x-t.x,a.z-t.z);m>.6&&(i=c/m,o=p/m);let f=this.findNearestEnemy(16);if(f){let d=Math.hypot(f.x-t.x,f.z-t.z),x=Math.atan2(f.x-t.x,f.z-t.z);d<4.2?(this.triggerSlash(x),t.novaCd<=0&&t.mp>=35&&this.triggerNova()):d<15&&t.waveCd<=0&&t.mp>=30&&this.triggerWave(x)}return l==="loot"&&v<3.6&&this.interactNearest(4.2),l==="heal"&&Math.hypot(t.x,t.z)<4.4&&this.interactNearest(4.6),{mx:i,mz:o}}step(e,t,i,o){if(!this.started||this.gameOver||this.victory){this.hero.moveSpeed*=Math.max(0,1-e*8);for(let s of this.loot)s.type===3&&(s.lid+=e*1.5);return}this.elapsed+=e,this.shake=Math.max(0,this.shake-e*1.8),this.damageFlash=Math.max(0,this.damageFlash-e*2.2);let a=this.hero;a.mp=Math.min(a.maxMp,a.mp+e*7.5),a.waveCd=Math.max(0,a.waveCd-e),a.dashCd=Math.max(0,a.dashCd-e),a.novaCd=Math.max(0,a.novaCd-e),a.iFrames=Math.max(0,a.iFrames-e),a.hitFlash=Math.max(0,a.hitFlash-e*4),a.comboReset=Math.max(0,a.comboReset-e),Math.hypot(a.x,a.z)<4.5&&a.hp<a.maxHp&&(a.hp=Math.min(a.maxHp,a.hp+e*14));let l=t,n=i;if(o&&Math.hypot(l,n)<.05){let s=this.computeAutoInput(e);l=s.mx,n=s.mz}if(a.dashTimer>0)a.dashTimer=Math.max(0,a.dashTimer-e),R(a,a.dashDx*26*e,a.dashDz*26*e,.55),a.moveSpeed=1;else{let s=Math.hypot(l,n);if(s>.05){let h=9.4+(a.lvl-1)*.45,r=l/s,c=n/s;if(R(a,r*h*e,c*h*e,.58),a.slashT<=.01){let m=Math.atan2(r,c)-a.yaw;for(;m>Math.PI;)m-=Math.PI*2;for(;m<-Math.PI;)m+=Math.PI*2;a.yaw+=m*Math.min(1,e*14)}a.moveSpeed=Math.min(1,a.moveSpeed+e*8),a.stride+=e*11.5}else a.moveSpeed=Math.max(0,a.moveSpeed-e*10)}if(a.slashT>0){if(a.slashT+=e/a.slashDur,!a.slashHitDone&&a.slashT>=.32){a.slashHitDone=!0;let s=Math.sin(a.yaw),h=Math.cos(a.yaw),r=a.combo===2,c=Math.round((r?42:a.combo===1?28:24)*this.dmgMult()),p=r?5:4.4;for(let m of this.enemies){if(!m.alive)continue;let v=m.x-a.x,f=m.z-a.z,d=Math.hypot(v,f),x=m.type===3?1.8:.6;d<p+x&&((v*s+f*h)/Math.max(d,.01)>.05||d<2.1)&&this.damageEnemy(m,c,v/Math.max(d,.1),f/Math.max(d,.1),r)}for(let m of this.loot)m.type===1&&!m.open&&Math.hypot(m.x-a.x,m.z-a.z)<4.2&&this.openChest(m)}a.slashT>=1&&(a.slashT=0)}if(a.novaR>0){a.novaR+=e*22;let s=Math.round(52*this.dmgMult());for(let h of this.enemies){if(!h.alive||a.novaHitSet.has(h.id))continue;let r=h.x-a.x,c=h.z-a.z,p=Math.hypot(r,c);p<=a.novaR+(h.type===3?2:.8)&&(a.novaHitSet.add(h.id),this.damageEnemy(h,s,r/Math.max(p,.1),c/Math.max(p,.1),!0))}for(let h of this.loot)h.type===1&&!h.open&&Math.hypot(h.x-a.x,h.z-a.z)<=a.novaR+.8&&this.openChest(h);a.novaR>9.8&&(a.novaR=0)}for(let s of this.loot)s.type===2&&s.lid<1.34?s.lid=Math.min(1.34,s.lid+e*4.2):s.type===3&&(s.lid+=e*1.8,Math.hypot(s.x-a.x,s.z-a.z)<2.25&&(s.type=0,this.collectRelic()));!this.bossAwake&&Math.hypot(a.x,a.z+34)<12&&this.awakenBoss();for(let s of this.enemies){if(!s.alive){s.scale=Math.max(0,s.scale-e*2.5);continue}s.flash=Math.max(0,s.flash-e*4.5);let h=a.x-s.x,r=a.z-s.z,c=Math.hypot(h,r);if(s.type===3){if(!this.bossAwake)continue;if(s.yaw=Math.atan2(h,r),c>6.5&&c<30&&R(s,h/c*3.8*e,r/c*3.8*e,1.6),s.cd-=e,s.tele>0){if(s.tele-=e,s.flash=-Math.min(1,s.tele*1.6),s.tele<=0)if(s.flash=0,s.phase=(s.phase+1)%2,s.phase===1){for(let p=-2;p<=2;p++){let m=s.yaw+p*.28;this.spawnProjectile(3,s.x+Math.sin(m)*2.2,s.y+1.7,s.z+Math.cos(m)*2.2,Math.sin(m),Math.cos(m),14.5,.52,18,2.6)}this.audio.wave()}else c<8.5&&this.damageHero(24),this.shake=.45,this.audio.nova()}else s.cd<=0&&c<24&&(s.tele=.72,s.cd=2.6)}else if(s.type===1)c<18&&(s.yaw=Math.atan2(h,r),s.tele>0?(s.tele-=e,s.flash=-Math.min(1,s.tele*2),s.tele<=0&&(s.flash=0,R(s,s.atkDirX*3.2,s.atkDirZ*3.2,.75),Math.hypot(a.x-s.x,a.z-s.z)<3&&this.damageHero(15),this.audio.hit(!1))):(c>3?R(s,h/c*4.2*e,r/c*4.2*e,.75):s.cd<=0&&(s.tele=.55,s.cd=1.9,s.atkDirX=h/Math.max(c,.1),s.atkDirZ=r/Math.max(c,.1)),s.cd=Math.max(0,s.cd-e)));else if(s.type===2&&c<22){s.yaw=Math.atan2(h,r);let p=Math.sin(this.elapsed*1.4+s.bob),m=c<7.5?-1:c>13.5?1:0;R(s,(h/c*m*3.2-r/c*p*2.4)*e,(r/c*m*3.2+h/c*p*2.4)*e,.7),s.cd-=e,s.cd<=0&&(s.cd=2.4,this.spawnProjectile(2,s.x+h/c*1.2,s.y+1.55,s.z+r/c*1.2,h,r,14,.42,13,2.3),this.audio.wave())}}for(let s of this.projectiles)if(s.active){if(s.life-=e,s.life<=0){s.active=!1;continue}if(s.x+=s.dx*s.speed*e,s.z+=s.dz*s.speed*e,s.y=B(s.x,s.z)+1.3,s.type===1){for(let h of this.enemies){if(!h.alive||s.hitIds.has(h.id))continue;let r=s.radius+(h.type===3?2.2:1.15);Math.hypot(s.x-h.x,s.z-h.z)<r&&(s.hitIds.add(h.id),this.damageEnemy(h,s.dmg,s.dx,s.dz,!1))}for(let h of this.loot)h.type===1&&!h.open&&Math.hypot(s.x-h.x,s.z-h.z)<1.8&&this.openChest(h)}else Math.hypot(s.x-a.x,s.z-a.z)<s.radius+.85&&(this.damageHero(s.dmg),s.active=!1)}}},k=class{constructor(){if(this.canvas=document.getElementById("glCanvas"),this.gl=this.canvas.getContext("webgl2",{antialias:!1,alpha:!1,depth:!1,stencil:!1,powerPreference:"high-performance"}),!this.gl)throw new Error("WebGL 2 no soportado en este navegador");let e=this.gl;e.getExtension("EXT_color_buffer_float"),e.getExtension("OES_texture_float_linear"),this.parallelExt=e.getExtension("KHR_parallel_shader_compile"),this.timerExt=e.getExtension("EXT_disjoint_timer_query_webgl2");let t=e.getExtension("WEBGL_debug_renderer_info");this.gpuVendor=t?e.getParameter(t.UNMASKED_RENDERER_WEBGL):e.getParameter(e.RENDERER),this.vao=e.createVertexArray(),this.qualityIndex=2,this.detailIndex=2,this.viewMode=0,this.camPreset=0,this.autopilot=!1,this.photoMode=!1,this.focusDist=14,this.aperture=.72,this.hudHidden=!1,this.width=0,this.height=0,this.preW=0,this.preH=0,this.mirrorW=0,this.mirrorH=0,this.fbo={},this.frameIdx=0,this.histIdx=0,this.hasHistory=!1,this.cam={yaw:.08,pitch:.54,dist:21.5,target:[0,y+1.4,29.5],goalTarget:[0,y+1.4,29.5],goalYaw:.08,goalPitch:.54,goalDist:21.5,pos:[0,14,48],fwd:[0,-.5,-.86],right:[1,0,0],up:[0,.86,-.5]},this.prevCam={pos:[0,14,48],right:[1,0,0],up:[0,1,0],fwd:[0,0,-1]},this.keys=new Set,this.mouse={x:.5,y:.5,moved:!1,dragBtn:-1,lastX:0,lastY:0},this.aimWorld=[0,T,20,0],this.audio=new L,this.toastTimer=0,this.game=new D(this.audio,i=>this.showToast(i)),this.queries=[],this.gpuMs=0,this.fps=60,this.fpsAcc=0,this.fpsFrames=0,this.lastFpsT=performance.now(),this.glError=0,this.uEnemiesArr=new Float32Array(24),this.uEnemyAnimArr=new Float32Array(24),this.uLootArr=new Float32Array(32),this.uLootAnimArr=new Float32Array(32),this.uProjArr=new Float32Array(24),this.uProjDirArr=new Float32Array(24),this.hasActiveProj=0,this.errCheckLeft=4,this.hudCache={},this.hudDom={fpsBadge:document.getElementById("fpsBadge"),toast:document.getElementById("toast"),hpFill:document.getElementById("hpFill"),mpFill:document.getElementById("mpFill"),xpFill:document.getElementById("xpFill"),hpVal:document.getElementById("hpVal"),mpVal:document.getElementById("mpVal"),lvlBadge:document.getElementById("lvlBadge"),uiRelics:document.getElementById("uiRelics"),uiChests:document.getElementById("uiChests"),uiRunes:document.getElementById("uiRunes"),skWave:document.getElementById("skWave"),skDash:document.getElementById("skDash"),skNova:document.getElementById("skNova"),zoneLabel:document.getElementById("zoneLabel"),questText:document.getElementById("questText"),bossBarWrap:document.getElementById("bossBarWrap"),bossFill:document.getElementById("bossFill"),endOverlay:document.getElementById("endOverlay"),endEyebrow:document.getElementById("endEyebrow"),endTitle:document.getElementById("endTitle"),endStats:document.getElementById("endStats")},this.tStartCompile=performance.now(),this.compileMs=0,this.allReady=!1,this.jobs={shade:this.kickProgram("shade",M,F(W)),bloom:this.kickProgram("bloom",M,_),post:this.kickProgram("post",M,G),temporal:this.kickProgram("temporal",M,X),gbuffer:this.kickProgram("gbuffer",M,F(q)),normalAO:this.kickProgram("normalAO",M,F(U))},this.jobList=Object.values(this.jobs),this.bindUI(),this.bindInputs(),this.resize(),window.addEventListener("resize",()=>this.resize()),this.exposeQA(),this.lastT=performance.now(),this.simTime=0,requestAnimationFrame(i=>this.tick(i))}kickProgram(e,t,i){let o=this.gl,a=o.createShader(o.VERTEX_SHADER);o.shaderSource(a,t),o.compileShader(a);let l=o.createShader(o.FRAGMENT_SHADER);o.shaderSource(l,i),o.compileShader(l);let n=o.createProgram();return o.attachShader(n,a),o.attachShader(n,l),o.linkProgram(n),{name:e,prog:n,vs:a,fs:l,ready:!1,u:{}}}finalizeJob(e){let t=this.gl;if(!t.getProgramParameter(e.prog,t.LINK_STATUS)){let o=t.getProgramInfoLog(e.prog)+`
+FS:
+`+t.getShaderInfoLog(e.fs);throw console.error(`Shader link failed [${e.name}]:`,o),new Error(`GLSL error in ${e.name}: ${o}`)}let i=t.getProgramParameter(e.prog,t.ACTIVE_UNIFORMS);for(let o=0;o<i;o++){let a=t.getActiveUniform(e.prog,o);if(!a)continue;let l=a.name.replace(/\[0\]$/,"");e.u[l]=t.getUniformLocation(e.prog,l)}t.deleteShader(e.vs),t.deleteShader(e.fs),e.ready=!0}pollCompile(){if(this.allReady)return;let e=this.gl,t=0;for(let a of this.jobList)a.ready||(!this.parallelExt||e.getProgramParameter(a.prog,this.parallelExt.COMPLETION_STATUS_KHR))&&this.finalizeJob(a),a.ready&&t++;let i=document.getElementById("compilePill"),o=document.getElementById("compileText");o&&(o.textContent=`Compilando shaders GLSL en GPU\u2026 ${t}/${this.jobList.length}`),t===this.jobList.length&&(this.allReady=!0,this.compileMs=Math.round(performance.now()-this.tStartCompile),i&&i.classList.add("hidden"),this.hasHistory=!1)}createRT(e,t,i,o,a,l){let n=this.gl,s=n.createTexture();n.bindTexture(n.TEXTURE_2D,s),n.texImage2D(n.TEXTURE_2D,0,i,e,t,0,o,a,null),n.texParameteri(n.TEXTURE_2D,n.TEXTURE_MIN_FILTER,l),n.texParameteri(n.TEXTURE_2D,n.TEXTURE_MAG_FILTER,l),n.texParameteri(n.TEXTURE_2D,n.TEXTURE_WRAP_S,n.CLAMP_TO_EDGE),n.texParameteri(n.TEXTURE_2D,n.TEXTURE_WRAP_T,n.CLAMP_TO_EDGE);let h=n.createFramebuffer();return n.bindFramebuffer(n.FRAMEBUFFER,h),n.framebufferTexture2D(n.FRAMEBUFFER,n.COLOR_ATTACHMENT0,n.TEXTURE_2D,s,0),n.bindFramebuffer(n.FRAMEBUFFER,null),{tex:s,fb:h,w:e,h:t}}destroyRTs(){let e=this.gl,t=i=>{i&&(e.deleteTexture(i.tex),e.deleteFramebuffer(i.fb))};Object.values(this.fbo).forEach(i=>Array.isArray(i)?i.forEach(t):t(i)),this.fbo={}}resize(){let e=this.gl,t=z[this.qualityIndex],i=Math.min(window.devicePixelRatio||1,t.maxDpr),o=Math.max(320,Math.floor(window.innerWidth*i*t.renderScale)),a=Math.max(180,Math.floor(window.innerHeight*i*t.renderScale)),l=o*a;if(l>t.maxPixels){let n=Math.sqrt(t.maxPixels/l);o=Math.floor(o*n),a=Math.floor(a*n)}o===this.width&&a===this.height||(this.width=o,this.height=a,this.canvas.width=o,this.canvas.height=a,this.preW=Math.max(80,Math.ceil(o/4)),this.preH=Math.max(45,Math.ceil(a/4)),this.halfW=Math.max(160,Math.ceil(o/2)),this.halfH=Math.max(90,Math.ceil(a/2)),this.mirrorW=Math.max(160,Math.floor(o*t.mirrorScale)),this.mirrorH=Math.max(90,Math.floor(a*t.mirrorScale)),this.destroyRTs(),this.fbo.prepass=this.createRT(this.preW,this.preH,e.R16F,e.RED,e.HALF_FLOAT,e.NEAREST),this.fbo.posMat=this.createRT(o,a,e.RGBA32F,e.RGBA,e.FLOAT,e.NEAREST),this.fbo.normAO=this.createRT(o,a,e.RGBA16F,e.RGBA,e.HALF_FLOAT,e.NEAREST),this.fbo.shAO=this.createRT(this.halfW,this.halfH,e.RGBA16F,e.RGBA,e.HALF_FLOAT,e.NEAREST),this.fbo.hdr=this.createRT(o,a,e.RGBA16F,e.RGBA,e.HALF_FLOAT,e.LINEAR),this.fbo.mPosMat=this.createRT(this.mirrorW,this.mirrorH,e.RGBA16F,e.RGBA,e.HALF_FLOAT,e.NEAREST),this.fbo.mNormAO=this.createRT(this.mirrorW,this.mirrorH,e.RGBA16F,e.RGBA,e.HALF_FLOAT,e.NEAREST),this.fbo.mHdr=this.createRT(this.mirrorW,this.mirrorH,e.RGBA16F,e.RGBA,e.HALF_FLOAT,e.LINEAR),this.errCheckLeft=4,this.fbo.bloom=[this.createRT(Math.max(40,o>>1),Math.max(22,a>>1),e.RGBA16F,e.RGBA,e.HALF_FLOAT,e.LINEAR),this.createRT(Math.max(20,o>>2),Math.max(11,a>>2),e.RGBA16F,e.RGBA,e.HALF_FLOAT,e.LINEAR),this.createRT(Math.max(10,o>>3),Math.max(6,a>>3),e.RGBA16F,e.RGBA,e.HALF_FLOAT,e.LINEAR),this.createRT(Math.max(5,o>>4),Math.max(3,a>>4),e.RGBA16F,e.RGBA,e.HALF_FLOAT,e.LINEAR)],this.fbo.post=this.createRT(o,a,e.RGBA8,e.RGBA,e.UNSIGNED_BYTE,e.LINEAR),this.fbo.taa=[this.createRT(o,a,e.RGBA8,e.RGBA,e.UNSIGNED_BYTE,e.LINEAR),this.createRT(o,a,e.RGBA8,e.RGBA,e.UNSIGNED_BYTE,e.LINEAR)],e.bindFramebuffer(e.FRAMEBUFFER,this.fbo.posMat.fb),e.clearColor(600,0,0,0),e.clear(e.COLOR_BUFFER_BIT),e.bindFramebuffer(e.FRAMEBUFFER,null),this.hasHistory=!1)}updateCamera(e){let t=this.cam,i=this.game.hero,o=A[this.camPreset];this.game.started?!this.photoMode&&o.follow?(t.goalTarget=[i.x,i.y+o.tgtOffY,i.z-1.2],t.goalYaw=o.yaw,t.goalPitch=o.pitch,t.goalDist=o.dist):!this.photoMode&&!o.follow&&(t.goalTarget=[...o.tgt],t.goalYaw=o.yaw,t.goalPitch=o.pitch,t.goalDist=o.dist):(t.goalYaw=.14+Math.sin(this.simTime*.18)*.22,t.goalPitch=.24,t.goalDist=28,t.goalTarget=[0,3.4,10]);let a=Math.min(1,e*(this.photoMode?12:8.5));t.yaw+=(t.goalYaw-t.yaw)*a,t.pitch+=(t.goalPitch-t.pitch)*a,t.dist+=(t.goalDist-t.dist)*a;for(let b=0;b<3;b++)t.target[b]+=(t.goalTarget[b]-t.target[b])*a;let l=this.photoMode?0:this.game.shake*.42,n=l*Math.sin(this.simTime*57),s=l*Math.cos(this.simTime*63),h=Math.cos(t.pitch),r=Math.sin(t.pitch),c=Math.cos(t.yaw),p=Math.sin(t.yaw);t.pos=[t.target[0]+p*h*t.dist+n,Math.max(1.2,t.target[1]+r*t.dist+s),t.target[2]+c*h*t.dist];let m=t.target[0]-t.pos[0],v=t.target[1]-t.pos[1],f=t.target[2]-t.pos[2],d=Math.hypot(m,v,f)||1;t.fwd=[m/d,v/d,f/d];let x=-t.fwd[2],g=t.fwd[0],w=Math.hypot(x,g)||1;if(t.right=[x/w,0,g/w],t.up=[t.right[1]*t.fwd[2]-t.right[2]*t.fwd[1],t.right[2]*t.fwd[0]-t.right[0]*t.fwd[2],t.right[0]*t.fwd[1]-t.right[1]*t.fwd[0]],this.game.started&&!this.photoMode&&this.mouse.moved&&!this.autopilot){let b=this.mouse.x*2-1,S=(1-this.mouse.y)*2-1,N=this.width/Math.max(this.height,1),Z=t.fwd[0]+t.right[0]*b*N*E+t.up[0]*S*E,O=t.fwd[1]+t.up[1]*S*E,K=t.fwd[2]+t.right[2]*b*N*E+t.up[2]*S*E;if(O<-.02){let C=(i.y-t.pos[1])/O;C>1&&C<120&&(this.aimWorld=[t.pos[0]+Z*C,i.y,t.pos[2]+K*C,1])}}else this.aimWorld[3]=0}packEntityUniforms(){let e=this.game;for(let i=0;i<6;i++){let o=e.enemies[i],a=i*4;this.uEnemiesArr[a]=o.x,this.uEnemiesArr[a+1]=o.y,this.uEnemiesArr[a+2]=o.z,this.uEnemiesArr[a+3]=o.scale>.02?o.type:0,this.uEnemyAnimArr[a]=o.yaw,this.uEnemyAnimArr[a+1]=o.scale,this.uEnemyAnimArr[a+2]=o.flash,this.uEnemyAnimArr[a+3]=o.bob}for(let i=0;i<8;i++){let o=e.loot[i],a=i*4;this.uLootArr[a]=o.x,this.uLootArr[a+1]=o.y,this.uLootArr[a+2]=o.z,this.uLootArr[a+3]=o.type,this.uLootAnimArr[a]=o.yaw,this.uLootAnimArr[a+1]=o.lid,this.uLootAnimArr[a+2]=o.glow,this.uLootAnimArr[a+3]=o.hasRelic?1:0}let t=0;for(let i=0;i<6;i++){let o=e.projectiles[i],a=i*4;this.uProjArr[a]=o.x,this.uProjArr[a+1]=o.y,this.uProjArr[a+2]=o.z,this.uProjArr[a+3]=o.active?o.type:0,o.active&&(t=1),this.uProjDirArr[a]=o.dx,this.uProjDirArr[a+1]=o.dy,this.uProjDirArr[a+2]=o.dz,this.uProjDirArr[a+3]=o.radius}this.hasActiveProj=t}uploadEntityUniforms(e){let t=this.gl,i=this.game.hero;e.uHeroPos&&t.uniform4f(e.uHeroPos,i.x,i.y,i.z,i.yaw),e.uHeroAnim&&t.uniform4f(e.uHeroAnim,i.stride,i.moveSpeed,i.slashT,i.comboSign),e.uHeroFX&&t.uniform4f(e.uHeroFX,i.dashTimer>0?1:0,i.novaR,i.hitFlash,(i.lvl-1)/4),e.uEnemies&&t.uniform4fv(e.uEnemies,this.uEnemiesArr),e.uEnemyAnim&&t.uniform4fv(e.uEnemyAnim,this.uEnemyAnimArr),e.uLoot&&t.uniform4fv(e.uLoot,this.uLootArr),e.uLootAnim&&t.uniform4fv(e.uLootAnim,this.uLootAnimArr),e.uProj&&t.uniform4fv(e.uProj,this.uProjArr),e.uProjDir&&t.uniform4fv(e.uProjDir,this.uProjDirArr),e.uHasProj&&t.uniform1i(e.uHasProj,this.hasActiveProj),e.uAimPos&&t.uniform4fv(e.uAimPos,this.aimWorld);let o=this.game.enemies[5];e.uBossLight&&t.uniform4f(e.uBossLight,o.x,o.y+3,o.z,o.alive?this.game.bossAwake?1:.35:0)}uploadCamUniforms(e,t,i,o,a,l,n,s,h){let r=this.gl;e.uResolution&&r.uniform2f(e.uResolution,l,n),e.uTime&&r.uniform1f(e.uTime,this.simTime),e.uCamPos&&r.uniform3fv(e.uCamPos,t),e.uCamRight&&r.uniform3fv(e.uCamRight,i),e.uCamUp&&r.uniform3fv(e.uCamUp,o),e.uCamFwd&&r.uniform3fv(e.uCamFwd,a),e.uTanHalfFov&&r.uniform1f(e.uTanHalfFov,E),e.uJitter&&r.uniform2f(e.uJitter,s,h),e.uDetail&&r.uniform1i(e.uDetail,this.detailIndex),e.uQuality&&r.uniform1i(e.uQuality,this.qualityIndex)}drawFull(){let e=this.gl;e.bindVertexArray(this.vao),e.drawArrays(e.TRIANGLES,0,3)}renderFrame(){let e=this.gl,t=this.jobs.shade,i=this.jobs.post;if(!t.ready||!i.ready)return;this.packEntityUniforms();let o=null;if(this.timerExt&&this.allReady){for(;this.queries.length>0;){let r=this.queries[0];if(!e.getQueryParameter(r,e.QUERY_RESULT_AVAILABLE))break;let c=e.getParameter(this.timerExt.GPU_DISJOINT_EXT),p=e.getQueryParameter(r,e.QUERY_RESULT);e.deleteQuery(r),this.queries.shift(),!c&&p>0&&(this.gpuMs=this.gpuMs===0?p*1e-6:this.gpuMs*.85+p*1e-6*.15)}this.queries.length<4&&(o=e.createQuery(),e.beginQuery(this.timerExt.TIME_ELAPSED_EXT,o))}let a=this.cam,l=this.frameIdx&15,n=this.viewMode===0&&this.allReady?ne[l]-.5:0,s=this.viewMode===0&&this.allReady?ce[l]-.5:0;if(this.allReady){let r=this.jobs.gbuffer,c=this.jobs.normalAO;e.useProgram(r.prog),e.bindFramebuffer(e.FRAMEBUFFER,this.fbo.prepass.fb),e.viewport(0,0,this.preW,this.preH),this.uploadCamUniforms(r.u,a.pos,a.right,a.up,a.fwd,this.preW,this.preH,0,0),this.uploadEntityUniforms(r.u),e.uniform1i(r.u.uMirrorPass,2),this.drawFull(),e.bindFramebuffer(e.FRAMEBUFFER,this.fbo.posMat.fb),e.viewport(0,0,this.width,this.height),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,this.fbo.prepass.tex),e.uniform1i(r.u.uAuxTex,0),this.uploadCamUniforms(r.u,a.pos,a.right,a.up,a.fwd,this.width,this.height,n,s),e.uniform1i(r.u.uMirrorPass,0),this.drawFull();let p=a.fwd[1]-Math.abs(a.up[1])*E;if(a.pos[1]>V+.05&&p<-.002){let m=[a.pos[0],2*V-a.pos[1],a.pos[2]],v=[a.fwd[0],-a.fwd[1],a.fwd[2]],f=a.right,d=[f[1]*v[2]-f[2]*v[1],f[2]*v[0]-f[0]*v[2],f[0]*v[1]-f[1]*v[0]];e.bindFramebuffer(e.FRAMEBUFFER,this.fbo.mPosMat.fb),e.viewport(0,0,this.mirrorW,this.mirrorH),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,this.fbo.posMat.tex),e.uniform1i(r.u.uAuxTex,0),this.uploadCamUniforms(r.u,m,f,d,v,this.mirrorW,this.mirrorH,n,-s),e.uniform1i(r.u.uMirrorPass,1),this.drawFull(),e.useProgram(c.prog),e.bindFramebuffer(e.FRAMEBUFFER,this.fbo.mNormAO.fb),e.viewport(0,0,this.mirrorW,this.mirrorH),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,this.fbo.mPosMat.tex),e.uniform1i(c.u.uPosMat,0),this.uploadCamUniforms(c.u,m,f,d,v,this.mirrorW,this.mirrorH,n,-s),this.uploadEntityUniforms(c.u),e.uniform1i(c.u.uMirrorPass,1),this.drawFull(),e.useProgram(t.prog),e.bindFramebuffer(e.FRAMEBUFFER,this.fbo.mHdr.fb),e.viewport(0,0,this.mirrorW,this.mirrorH),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,this.fbo.mPosMat.tex),e.uniform1i(t.u.uPosMat,0),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,this.fbo.mNormAO.tex),e.uniform1i(t.u.uNormAO,1),this.uploadCamUniforms(t.u,m,f,d,v,this.mirrorW,this.mirrorH,n,-s),this.uploadEntityUniforms(t.u),e.uniform1i(t.u.uMirrorPass,1),e.uniform1i(t.u.uViewMode,0),this.drawFull()}e.useProgram(c.prog),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,null),e.bindFramebuffer(e.FRAMEBUFFER,this.fbo.normAO.fb),e.viewport(0,0,this.width,this.height),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,this.fbo.posMat.tex),e.uniform1i(c.u.uPosMat,0),this.uploadCamUniforms(c.u,a.pos,a.right,a.up,a.fwd,this.width,this.height,n,s),this.uploadEntityUniforms(c.u),e.uniform1i(c.u.uMirrorPass,0),this.drawFull(),e.bindFramebuffer(e.FRAMEBUFFER,this.fbo.shAO.fb),e.viewport(0,0,this.halfW,this.halfH),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,this.fbo.posMat.tex),e.uniform1i(c.u.uPosMat,0),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,this.fbo.normAO.tex),c.u.uAuxNorm&&e.uniform1i(c.u.uAuxNorm,1),e.uniform2f(c.u.uResolution,this.halfW,this.halfH),e.uniform1i(c.u.uMirrorPass,2),this.drawFull()}if(e.useProgram(t.prog),e.bindFramebuffer(e.FRAMEBUFFER,this.fbo.hdr.fb),e.viewport(0,0,this.width,this.height),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,this.fbo.posMat.tex),e.uniform1i(t.u.uPosMat,0),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,this.fbo.normAO.tex),e.uniform1i(t.u.uNormAO,1),e.activeTexture(e.TEXTURE2),e.bindTexture(e.TEXTURE_2D,this.fbo.mHdr.tex),e.uniform1i(t.u.uMirrorColor,2),e.activeTexture(e.TEXTURE3),e.bindTexture(e.TEXTURE_2D,this.fbo.shAO.tex),t.u.uShAO&&e.uniform1i(t.u.uShAO,3),t.u.uMirrorTexel&&e.uniform2f(t.u.uMirrorTexel,1/this.mirrorW,1/this.mirrorH),this.uploadCamUniforms(t.u,a.pos,a.right,a.up,a.fwd,this.width,this.height,n,s),this.uploadEntityUniforms(t.u),e.uniform1i(t.u.uMirrorPass,0),e.uniform1i(t.u.uViewMode,this.viewMode),this.drawFull(),this.jobs.bloom.ready&&this.viewMode===0){let r=this.jobs.bloom;e.useProgram(r.prog);let c=this.fbo.hdr.tex,p=this.width,m=this.height;for(let v=0;v<4;v++){let f=this.fbo.bloom[v];e.bindFramebuffer(e.FRAMEBUFFER,f.fb),e.viewport(0,0,f.w,f.h),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,c),e.uniform1i(r.u.uTex,0),e.uniform2f(r.u.uTexel,1/p,1/m),e.uniform1i(r.u.uMode,v===0?0:1),this.drawFull(),c=f.tex,p=f.w,m=f.h}}e.useProgram(i.prog);let h=this.jobs.temporal.ready&&this.allReady;if(e.bindFramebuffer(e.FRAMEBUFFER,h?this.fbo.post.fb:null),e.viewport(0,0,this.width,this.height),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,this.fbo.hdr.tex),e.uniform1i(i.u.uSceneColor,0),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,this.fbo.posMat.tex),e.uniform1i(i.u.uPosMat,1),e.activeTexture(e.TEXTURE2),e.bindTexture(e.TEXTURE_2D,this.fbo.bloom[0].tex),e.uniform1i(i.u.uBloom0,2),e.activeTexture(e.TEXTURE3),e.bindTexture(e.TEXTURE_2D,this.fbo.bloom[1].tex),e.uniform1i(i.u.uBloom1,3),e.activeTexture(e.TEXTURE4),e.bindTexture(e.TEXTURE_2D,this.fbo.bloom[2].tex),e.uniform1i(i.u.uBloom2,4),e.activeTexture(e.TEXTURE5),e.bindTexture(e.TEXTURE_2D,this.fbo.bloom[3].tex),e.uniform1i(i.u.uBloom3,5),e.uniform2f(i.u.uResolution,this.width,this.height),e.uniform1f(i.u.uBloomStrength,.22),e.uniform1i(i.u.uDoFEnabled,this.photoMode?1:0),e.uniform1f(i.u.uFocusDist,this.focusDist),e.uniform1f(i.u.uAperture,this.aperture),e.uniform1f(i.u.uDamageFlash,this.game.damageFlash),e.uniform1i(i.u.uViewMode,this.viewMode),this.drawFull(),h){let r=this.jobs.temporal,c=this.fbo.taa[this.histIdx],p=this.fbo.taa[1-this.histIdx];e.useProgram(r.prog),e.bindFramebuffer(e.FRAMEBUFFER,p.fb),e.viewport(0,0,this.width,this.height),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,this.fbo.post.tex),e.uniform1i(r.u.uCurrent,0),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,c.tex),e.uniform1i(r.u.uHistory,1),e.activeTexture(e.TEXTURE2),e.bindTexture(e.TEXTURE_2D,this.fbo.posMat.tex),e.uniform1i(r.u.uPosMat,2),e.uniform2f(r.u.uTexel,1/this.width,1/this.height),e.uniform3fv(r.u.uCamPos,a.pos),e.uniform3fv(r.u.uCamRight,a.right),e.uniform3fv(r.u.uCamUp,a.up),e.uniform3fv(r.u.uCamFwd,a.fwd),e.uniform1f(r.u.uTanHalfFov,E),e.uniform1f(r.u.uAspect,this.width/Math.max(this.height,1)),e.uniform3fv(r.u.uPrevCamPos,this.prevCam.pos),e.uniform3fv(r.u.uPrevCamRight,this.prevCam.right),e.uniform3fv(r.u.uPrevCamUp,this.prevCam.up),e.uniform3fv(r.u.uPrevCamFwd,this.prevCam.fwd),e.uniform1f(r.u.uHasHistory,this.hasHistory?1:0),e.uniform1f(r.u.uCasSharp,z[this.qualityIndex].cas),e.uniform1i(r.u.uFinalPass,0),e.uniform1i(r.u.uViewMode,this.viewMode),this.drawFull(),e.bindFramebuffer(e.FRAMEBUFFER,null),e.viewport(0,0,this.width,this.height),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,p.tex),e.uniform1i(r.u.uCurrent,0),e.uniform1i(r.u.uFinalPass,1),this.drawFull(),this.histIdx=1-this.histIdx,this.hasHistory=!0,this.prevCam={pos:[...a.pos],right:[...a.right],up:[...a.up],fwd:[...a.fwd]}}if(o&&this.timerExt&&(e.endQuery(this.timerExt.TIME_ELAPSED_EXT),this.queries.push(o)),this.errCheckLeft>0&&this.allReady){this.errCheckLeft--;let r=e.getError();r!==0&&(this.glError=r)}this.frameIdx++}tick(e){let t=Math.min(.05,Math.max(.001,(e-this.lastT)*.001));if(this.lastT=e,this.pollCompile(),this.photoMode)this.keys.has("KeyQ")&&(this.cam.goalTarget[1]-=t*8),this.keys.has("KeyE")&&(this.cam.goalTarget[1]+=t*8);else{this.simTime+=t;let i=0,o=0;(this.keys.has("KeyW")||this.keys.has("ArrowUp"))&&(o+=1),(this.keys.has("KeyS")||this.keys.has("ArrowDown"))&&(o-=1),(this.keys.has("KeyD")||this.keys.has("ArrowRight"))&&(i+=1),(this.keys.has("KeyA")||this.keys.has("ArrowLeft"))&&(i-=1);let a=0,l=0;if(i!==0||o!==0){let n=this.cam.fwd[0],s=this.cam.fwd[2],h=Math.hypot(n,s)||1,r=this.cam.right[0],c=this.cam.right[2];a=n/h*o+r*i,l=s/h*o+c*i}this.game.step(t,a,l,this.autopilot)}this.updateCamera(t),this.renderFrame(),this.updateHUD(t,e),requestAnimationFrame(i=>this.tick(i))}showToast(e){let t=document.getElementById("toast");t&&(t.textContent=e,t.classList.remove("hidden"),this.toastTimer=2.8)}updateHUD(e,t){let i=this.hudDom,o=this.hudCache;this.fpsFrames++,t-this.lastFpsT>=260&&(this.fps=Math.round(this.fpsFrames*1e3/(t-this.lastFpsT)),this.fpsFrames=0,this.lastFpsT=t,i.fpsBadge&&(i.fpsBadge.textContent=`${this.fps} FPS \xB7 ${this.gpuMs>0?this.gpuMs.toFixed(1):"--"} ms`)),this.toastTimer>0&&(this.toastTimer-=e,this.toastTimer<=0&&i.toast&&i.toast.classList.add("hidden"));let a=this.game,l=a.hero;if(!a.started)return;let n=`${Math.max(0,Math.min(100,l.hp/l.maxHp*100)).toFixed(1)}%`,s=`${Math.max(0,Math.min(100,l.mp/l.maxMp*100)).toFixed(1)}%`,h=`${Math.max(0,Math.min(100,l.xp/l.xpNext*100)).toFixed(1)}%`;o.hpW!==n&&(o.hpW=n,i.hpFill.style.width=n),o.mpW!==s&&(o.mpW=s,i.mpFill.style.width=s),o.xpW!==h&&(o.xpW=h,i.xpFill.style.width=h);let r=`${Math.ceil(l.hp)}/${l.maxHp}`,c=`${Math.floor(l.mp)}/${l.maxMp}`;o.hpTxt!==r&&(o.hpTxt=r,i.hpVal.textContent=r),o.mpTxt!==c&&(o.mpTxt=c,i.mpVal.textContent=c),o.lvl!==l.lvl&&(o.lvl=l.lvl,i.lvlBadge.textContent=`NV. ${l.lvl}`),o.rel!==a.relicsFound&&(o.rel=a.relicsFound,i.uiRelics.textContent=`${a.relicsFound}/4`),o.ch!==a.chestsOpened&&(o.ch=a.chestsOpened,i.uiChests.textContent=`${a.chestsOpened}/6`),o.run!==a.runes&&(o.run=a.runes,i.uiRunes.textContent=`${a.runes}`);let p=l.waveCd>0||l.mp<20,m=l.dashCd>0,v=l.novaCd>0||l.mp<30;o.wCd!==p&&(o.wCd=p,i.skWave?.classList.toggle("cd",p)),o.dCd!==m&&(o.dCd=m,i.skDash?.classList.toggle("cd",m)),o.nCd!==v&&(o.nCd=v,i.skNova?.classList.toggle("cd",v));let f;Math.hypot(l.x,l.z+34)<13?f="ALTAR DEL ECLIPSE (NORTE)":Math.hypot(l.x-34,l.z)<12?f="C\xC1MARA DE LOS PILARES (ESTE)":Math.hypot(l.x+34,l.z)<12?f="JARD\xCDN FRACTAL (OESTE)":Math.hypot(l.x,l.z-34)<12?f="ATRIO DEL UMBRAL (SUR)":f="PATIO DEL RELOJ ASTRAL",o.zTxt!==f&&(o.zTxt=f,i.zoneLabel.textContent=f);let d;a.victory?d="\xA1Santuario liberado! El Eclipse brilla bajo tu dominio.":a.bossAwake?d="\xA1Sello roto! Derrota al Guardi\xE1n del Sello en el Altar Norte":d=`Re\xFAne ${Math.max(0,3-a.relicsFound)} Reliquias m\xE1s o ac\xE9rcate al Altar Norte`,o.qTxt!==d&&(o.qTxt=d,i.questText.textContent=d);let x=a.enemies[5],g=a.bossAwake&&x.alive&&!this.hudHidden&&!this.photoMode;if(o.showBoss!==g&&(o.showBoss=g,i.bossBarWrap.classList.toggle("hidden",!g)),g){let b=`${Math.max(0,x.hp/x.maxHp*100).toFixed(1)}%`;o.bW!==b&&(o.bW=b,i.bossFill.style.width=b)}let w=i.endOverlay;(a.victory||a.gameOver)&&w.classList.contains("hidden")&&(w.classList.remove("hidden"),i.endEyebrow.textContent=a.victory?"ECLIPSE CONQUISTADO":"CONSUMIDO POR LAS SOMBRAS",i.endTitle.textContent=a.victory?"\xA1VICTORIA DEL SANTUARIO!":"HAS CA\xCDDO EN COMBATE",i.endStats.textContent=`Nivel ${l.lvl} \xB7 Reliquias ${a.relicsFound}/4 \xB7 Cofres ${a.chestsOpened}/6 \xB7 Enemigos ${a.kills} \xB7 Runas ${a.runes} \xB7 Tiempo ${Math.round(a.elapsed)} s`)}startGame(e=!1){this.game.started=!0,this.autopilot=e,document.getElementById("titleOverlay")?.classList.add("hidden"),document.getElementById("endOverlay")?.classList.add("hidden"),document.getElementById("hud")?.classList.remove("hidden"),document.getElementById("btnAuto")?.classList.toggle("active",this.autopilot),this.showToast(e?"Modo Demo IA activado \u2014 Exploraci\xF3n y combate autom\xE1tico":"Abre el cofre cercano (E / Click) y cruza el puente norte")}restartGame(){this.game.reset(),this.startGame(this.autopilot)}getAimYaw(){return this.aimWorld[3]>.5?Math.atan2(this.aimWorld[0]-this.game.hero.x,this.aimWorld[2]-this.game.hero.z):null}setQuality(e){this.qualityIndex=Math.max(0,Math.min(3,e|0)),this.resize(),document.getElementById("btnQuality").textContent=z[this.qualityIndex].name}setDetail(e){this.detailIndex=Math.max(0,Math.min(2,e|0)),document.getElementById("btnDetail").textContent=`SDF: ${Y[this.detailIndex].name}`}setViewMode(e){this.viewMode=(e%3+3)%3,document.getElementById("btnDiag").textContent=le[this.viewMode]}setCamPreset(e){this.camPreset=(e%A.length+A.length)%A.length,document.getElementById("btnCam").textContent=A[this.camPreset].name}setPhotoMode(e,t=null,i=null){this.photoMode=!!e,this.photoMode&&(this.focusDist=t!==null?t:Math.max(3.5,this.cam.dist*.94),i!==null&&(this.aperture=i)),document.getElementById("btnPhoto")?.classList.toggle("active",this.photoMode),document.getElementById("photoHint")?.classList.toggle("hidden",!this.photoMode),this.canvas.style.cursor=this.photoMode?"grab":"crosshair"}bindUI(){document.getElementById("btnPlay").onclick=()=>this.startGame(!1),document.getElementById("btnAutoStart").onclick=()=>this.startGame(!0),document.getElementById("btnRestart").onclick=()=>this.restartGame(),document.getElementById("btnCam").onclick=()=>this.setCamPreset(this.camPreset+1),document.getElementById("btnDetail").onclick=()=>this.setDetail((this.detailIndex+1)%3),document.getElementById("btnDiag").onclick=()=>this.setViewMode(this.viewMode+1),document.getElementById("btnQuality").onclick=()=>this.setQuality((this.qualityIndex+1)%4),document.getElementById("btnPhoto").onclick=()=>this.setPhotoMode(!this.photoMode),document.getElementById("btnAuto").onclick=()=>{this.autopilot=!this.autopilot,document.getElementById("btnAuto").classList.toggle("active",this.autopilot),this.showToast(this.autopilot?"Piloto Autom\xE1tico IA: ACTIVADO":"Control manual restaurado")},document.getElementById("btnAudio").onclick=()=>{this.audio.setMuted(!this.audio.muted),document.getElementById("btnAudio").textContent=this.audio.muted?"Audio: Off":"Audio: On"}}bindInputs(){window.addEventListener("keydown",e=>{if(this.keys.add(e.code),e.code==="Enter"&&(this.game.victory||this.game.gameOver)){this.restartGame();return}if(!this.game.started&&(e.code==="KeyW"||e.code==="KeyA"||e.code==="KeyS"||e.code==="KeyD"||e.code==="Space"||e.code==="Enter")&&this.startGame(!1),(e.code==="Space"||e.code==="ShiftLeft")&&!this.photoMode&&this.game.started){e.preventDefault();let t=(this.keys.has("KeyD")?1:0)-(this.keys.has("KeyA")?1:0),i=(this.keys.has("KeyW")?1:0)-(this.keys.has("KeyS")?1:0),o=Math.hypot(this.cam.fwd[0],this.cam.fwd[2])||1;this.game.triggerDash(this.cam.fwd[0]/o*i+this.cam.right[0]*t,this.cam.fwd[2]/o*i+this.cam.right[2]*t)}e.code==="KeyJ"&&!this.photoMode&&this.game.triggerSlash(null),e.code==="KeyK"&&!this.photoMode&&this.game.triggerWave(null),e.code==="KeyQ"&&!this.photoMode&&this.game.triggerNova(),e.code==="KeyE"&&!this.photoMode&&this.game.interactNearest(4.8),e.code==="KeyV"&&this.setCamPreset(this.camPreset+1),e.code==="KeyG"&&this.setDetail((this.detailIndex+1)%3),e.code==="KeyX"&&this.setViewMode(this.viewMode+1),e.code==="KeyP"&&this.setPhotoMode(!this.photoMode),e.code==="KeyR"&&(this.game.started?(this.autopilot=!this.autopilot,document.getElementById("btnAuto").classList.toggle("active",this.autopilot),this.showToast(this.autopilot?"Piloto Autom\xE1tico IA: ACTIVADO":"Control manual restaurado")):this.startGame(!0)),e.code==="KeyM"&&(this.audio.setMuted(!this.audio.muted),document.getElementById("btnAudio").textContent=this.audio.muted?"Audio: Off":"Audio: On"),e.code==="KeyH"&&(this.hudHidden=!this.hudHidden,document.getElementById("hud")?.classList.toggle("hidden",this.hudHidden)),e.code==="Digit1"&&this.setQuality(0),e.code==="Digit2"&&this.setQuality(1),e.code==="Digit3"&&this.setQuality(2),e.code==="Digit4"&&this.setQuality(3),e.code==="BracketLeft"&&this.photoMode&&(this.focusDist=Math.max(2,this.focusDist-1.5)),e.code==="BracketRight"&&this.photoMode&&(this.focusDist=Math.min(80,this.focusDist+1.5))}),window.addEventListener("keyup",e=>this.keys.delete(e.code)),this.canvas.addEventListener("contextmenu",e=>e.preventDefault()),this.canvas.addEventListener("mousedown",e=>{e.button===1&&e.preventDefault(),this.mouse.dragBtn=e.button,this.mouse.lastX=e.clientX,this.mouse.lastY=e.clientY,!(this.photoMode||!this.game.started)&&(e.button===0&&this.game.triggerSlash(this.getAimYaw()),e.button===2&&this.game.triggerWave(this.getAimYaw()))}),window.addEventListener("mouseup",()=>{this.mouse.dragBtn=-1}),window.addEventListener("mousemove",e=>{if(this.mouse.x=e.clientX/Math.max(window.innerWidth,1),this.mouse.y=e.clientY/Math.max(window.innerHeight,1),this.mouse.moved=!0,this.mouse.dragBtn<0)return;let t=e.clientX-this.mouse.lastX,i=e.clientY-this.mouse.lastY;if(this.mouse.lastX=e.clientX,this.mouse.lastY=e.clientY,this.photoMode)if(this.mouse.dragBtn===2||this.mouse.dragBtn===1||e.shiftKey){let a=this.cam.goalDist*.0022,l=-Math.sin(this.cam.goalYaw)*Math.sin(this.cam.goalPitch),n=Math.cos(this.cam.goalPitch),s=-Math.cos(this.cam.goalYaw)*Math.sin(this.cam.goalPitch),h=Math.cos(this.cam.goalYaw),r=-Math.sin(this.cam.goalYaw);this.cam.goalTarget[0]+=(-t*h+i*l)*a,this.cam.goalTarget[1]+=i*n*a,this.cam.goalTarget[2]+=(-t*r+i*s)*a}else this.cam.goalYaw-=t*.0065,this.cam.goalPitch=Math.max(-.08,Math.min(1.25,this.cam.goalPitch+i*.0055))}),this.canvas.addEventListener("wheel",e=>{e.preventDefault(),this.photoMode&&(this.cam.goalDist=Math.max(2.2,Math.min(85,this.cam.goalDist*(1+e.deltaY*.001))))},{passive:!1})}exposeQA(){window.__ECLIPSE_QA__={getStats:()=>{let e=this.gl.getError();return e!==0&&(this.glError=e),{gpuVendor:this.gpuVendor,allReady:this.allReady,hasParallelCompile:!!this.parallelExt,compileMs:this.compileMs,gpuMs:Number(this.gpuMs.toFixed(2)),fps:this.fps,glError:this.glError,qualityIndex:this.qualityIndex,qualityName:z[this.qualityIndex].name,detailIndex:this.detailIndex,detailName:Y[this.detailIndex].name,viewMode:this.viewMode,width:this.width,height:this.height,mirrorW:this.mirrorW,mirrorH:this.mirrorH,target:[...this.cam.target],dist:this.cam.dist,photoMode:this.photoMode,autopilot:this.autopilot,hero:{x:Number(this.game.hero.x.toFixed(2)),y:Number(this.game.hero.y.toFixed(2)),z:Number(this.game.hero.z.toFixed(2)),hp:Math.round(this.game.hero.hp),mp:Math.round(this.game.hero.mp),lvl:this.game.hero.lvl},relics:this.game.relicsFound,chests:this.game.chestsOpened,runes:this.game.runes,kills:this.game.kills,bossAwake:this.game.bossAwake,bossHp:Math.round(this.game.enemies[5].hp),victory:this.game.victory}},startGame:(e=!1)=>this.startGame(e),setQuality:e=>this.setQuality(e),setDetail:e=>this.setDetail(e),setViewMode:e=>this.setViewMode(e),setView:e=>{this.setPhotoMode(!1),this.setCamPreset(e)},setPhotoMode:(e,t=null,i=null)=>this.setPhotoMode(e,t,i),setAutopilot:e=>{this.autopilot=!!e,document.getElementById("btnAuto")?.classList.toggle("active",this.autopilot)},setOrbit:(e,t,i,o)=>{this.photoMode=!0,this.cam.yaw=this.cam.goalYaw=e,this.cam.pitch=this.cam.goalPitch=t,this.cam.dist=this.cam.goalDist=i,this.cam.target=[...o],this.cam.goalTarget=[...o],this.hasHistory=!1},teleportHero:(e,t,i=Math.PI)=>{this.game.hero.x=e,this.game.hero.z=t,this.game.hero.y=B(e,t),this.game.hero.yaw=i},triggerAction:e=>e==="slash"?this.game.triggerSlash(null):e==="wave"?this.game.triggerWave(null):e==="dash"?this.game.triggerDash(0,-1):e==="nova"?this.game.triggerNova():e==="interact"?this.game.interactNearest(6):e==="awakenBoss"?(this.game.awakenBoss(),!0):!1}}};window.addEventListener("DOMContentLoaded",()=>{try{new k}catch(u){console.error(u),document.body.innerHTML=`<pre style="color:#ff9090;padding:24px">${u.message}</pre>`}});})();
+
+</script>
+</body>
+</html>
